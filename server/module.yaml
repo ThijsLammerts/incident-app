@@ -1,0 +1,50 @@
+product: jvm/app
+
+dependencies:
+  - ../shared
+  - $ktor.server.core
+  - $ktor.server.netty
+  - $ktor.server.auth
+  - $ktor.server.auth.jwt
+  - $ktor.server.statusPages
+  - $ktor.server.contentNegotiation
+  - $ktor.server.callLogging
+  - $ktor.server.autoHeadResponse
+  - $ktor.server.rateLimit
+  - $ktor.server.cors
+  # TODO: [SSE Stap 1] Ktor Server SSE plugin toevoegen aan server dependencies
+  - $libs.ktor.server.sse
+  - $ktor.serialization.kotlinx.json
+  - $libs.logback.classic
+  - $libs.kotlinx.datetime
+  - $libs.exposed.core
+  - $libs.exposed.dao
+  - $libs.exposed.jdbc
+  - $libs.exposed.kotlin.datetime
+  - $libs.h2
+  # database schema migrations, see resources/db/migration
+  - $libs.flyway.core
+  # PostgreSQL, for production (DATABASE_URL=jdbc:postgresql://...)
+  - $libs.postgresql
+  - $libs.flyway.database.postgresql
+  # HTTP client for the RDW open data API (vehicle lookup by license plate)
+  - $libs.ktor.client.core
+  - $libs.ktor.client.cio
+  - $ktor.client.contentNegotiation
+  # Claude API (similar incidents, statistics analysis), see src/ai
+  - $libs.anthropic.java
+
+test-dependencies:
+  - $ktor.server.testHost
+  - $libs.kotlin.test.junit
+
+settings:
+  jvm:
+    mainClass: incident.server.ApplicationKt
+  kotlin:
+    serialization: json
+    optIns:
+      - io.ktor.utils.io.ExperimentalKtorApi
+  ktor:
+    enabled: true
+    version: 3.6.0

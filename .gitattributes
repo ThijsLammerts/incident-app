@@ -1,0 +1,4 @@
+# Ensure Unix wrapper script always keeps LF line endings
+kotlin text eol=lf
+# Windows wrapper script needs CRLF line endings for cmd.exe
+kotlin.bat text eol=crlf

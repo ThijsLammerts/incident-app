@@ -1,0 +1,96 @@
+# Shared Compose Multiplatform client: all screens, ViewModels, API wrappers and repositories.
+# Platform-specific code lives in src@android, src@jvm (desktop) and src@wasmJs (web);
+# src@nonAndroid is shared by desktop and web.
+product:
+  type: lib
+  platforms: [ android, jvm, wasmJs ]
+
+aliases:
+  - nonAndroid: [ jvm, wasmJs ]
+
+dependencies:
+  - ../shared: exported
+
+  # Compose Multiplatform
+  - $compose.runtime
+  - $compose.foundation
+  - $compose.material3
+  - $compose.ui
+  - $compose.components.resources
+
+  # Lifecycle, ViewModel & Navigation3 (JetBrains multiplatform builds of the androidx libraries)
+  - $libs.androidx.lifecycle.viewmodel.compose
+  - $libs.androidx.lifecycle.runtime.compose
+  - $libs.androidx.lifecycle.viewmodel.navigation3
+  - $libs.androidx.navigation3.ui
+
+  # Koin
+  - $libs.koin.core
+  - $libs.koin.compose
+  - $libs.koin.compose.viewmodel
+
+  # Ktor client
+  - $libs.ktor.client.core
+  - $ktor.client.contentNegotiation
+  - $ktor.serialization.kotlinx.json
+
+  # Images
+  - $libs.coil.compose
+  - $libs.coil.network.ktor3
+
+  # DateTime
+  - $libs.kotlinx.datetime
+
+  # Local database (offline), see src/core/offline
+  - $libs.room3.runtime
+
+dependencies@android:
+  - $libs.androidx.sqlite.bundled
+  - $libs.koin.android
+  - $libs.ktor.client.cio
+  - $libs.androidx.core.ktx
+  - $libs.androidx.activity.compose
+  - $libs.androidx.datastore.preferences
+  # MapLibre & location (desktop and web use the OpenStreetMap tile map in src@nonAndroid)
+  - $libs.maplibre.compose
+  - $libs.maplibre.runtime.vulkan: runtime-only
+  - $libs.location.services
+
+dependencies@jvm:
+  - $libs.androidx.sqlite.bundled
+  - $libs.ktor.client.cio
+  - $libs.kotlinx.coroutines.swing
+
+dependencies@wasmJs:
+  - $libs.androidx.sqlite.web
+  # The browser (fetch) engine for Ktor ships with ktor-client-core on wasmJs.
+  - $libs.kotlinx.browser
+
+# Unit tests in client/test, run on every platform (kotlin test -m client)
+test-dependencies:
+  - $libs.kotlin.test
+  - $libs.kotlinx.coroutines.test
+  - $libs.ktor.client.mock
+
+settings:
+  android:
+    namespace: incident.client
+    minSdk: 33
+    compileSdk: 37
+  compose:
+    enabled: true
+    resources:
+      packageName: incident.client.resources
+  kotlin:
+    serialization: json
+    ksp:
+      processors:
+        - $libs.room3.compiler
+  ktor:
+    enabled: true
+    version: 3.6.0
+
+settings@wasmJs:
+  kotlin:
+    optIns:
+      - kotlin.js.ExperimentalWasmJsInterop
