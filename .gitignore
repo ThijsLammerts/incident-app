@@ -34,4 +34,5 @@ uploads/
 **/uploads/
 
 ### H2 file database of the server (see DatabaseFactory.H2_FILE_URL) ###
-data/
+/data/
+/server/data/

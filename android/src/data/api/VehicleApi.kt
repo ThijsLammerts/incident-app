@@ -1,0 +1,21 @@
+package incident.android.data.api
+
+import incident.android.data.model.ApiResult
+import incident.android.util.performRequest
+import incident.shared.vehicles.VehicleResponse
+import io.ktor.client.*
+import io.ktor.client.request.*
+
+class VehicleApi(
+    private val client: HttpClient,
+    private val session: SessionManager,
+    serverConfig: ServerConfig
+) {
+    private val baseUrl = serverConfig.apiUrl
+
+    // Public endpoint; the server looks the plate up at the RDW. 404 means: not registered.
+    suspend fun getVehicle(licensePlate: String): ApiResult<VehicleResponse> =
+        performRequest(session, requiresAuth = false) {
+            client.get("$baseUrl/vehicles/$licensePlate")
+        }
+}
