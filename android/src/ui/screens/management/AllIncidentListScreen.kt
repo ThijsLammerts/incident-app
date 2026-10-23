@@ -221,7 +221,7 @@ fun IncidentCard(
             ) {
                 Icon(
                     imageVector = DeleteIcon,
-                    contentDescription = "Delete incident",
+                    contentDescription = stringResource(R.string.cd_delete_incident),
                     tint = Color.White
                 )
             }

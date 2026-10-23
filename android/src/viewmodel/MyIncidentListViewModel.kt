@@ -1,11 +1,9 @@
 package incident.android.viewmodel
 
-import android.content.Context
 import androidx.annotation.StringRes
 import androidx.lifecycle.viewModelScope
 import incident.android.R
 import incident.android.util.UiText
-import incident.android.util.IncidentDisplayHelper
 import incident.android.util.IncidentFilterHelper
 import incident.shared.incidents.Category
 import incident.shared.incidents.IncidentResponse
@@ -18,7 +16,7 @@ import incident.android.data.repository.AuthRepository
 import incident.android.data.repository.IncidentRepository
 import incident.android.data.repository.UserRepository
 import incident.android.data.store.IncidentDataStore
-import incident.android.data.store.TokenPreferences
+import incident.android.data.api.SessionManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -48,10 +46,10 @@ class MyIncidentListViewModel(
     private val authRepository: AuthRepository,
     private val userRepository: UserRepository,
     private val incidentRepository: IncidentRepository,
-    private val tokenPreferences: TokenPreferences,
+    private val session: SessionManager,
     private val incidentDataStore: IncidentDataStore,
-    // application context, only used to look up translated names for searching
-    private val appContext: Context
+    // the name shown for a category, status or priority, e.g. "Verkeer"; searching uses it too
+    private val displayName: (Enum<*>) -> String
 ) : BaseViewModel() {
     private val _uiState = MutableStateFlow(MyIncidentListUiState())
     val uiState: StateFlow<MyIncidentListUiState> = _uiState.asStateFlow()
@@ -67,7 +65,7 @@ class MyIncidentListViewModel(
                     priorityFilter = state.selectedPriorityFilter,
                     statusFilter = state.selectedStatusFilter,
                     categoryFilter = state.selectedCategoryFilter,
-                    displayName = { IncidentDisplayHelper.displayName(appContext, it) }
+                    displayName = displayName
                 )
             )
         }
@@ -97,7 +95,7 @@ class MyIncidentListViewModel(
 
     private fun loadUserRole() {
         viewModelScope.launch {
-            val role = tokenPreferences.getUserRole()
+            val role = session.userRole()
             _uiState.update { it.copy(userRole = role) }
         }
     }
@@ -111,15 +109,9 @@ class MyIncidentListViewModel(
                         loadUserIncidents()
                     }
 
-                    is ApiResult.HttpError, is ApiResult.NetworkError -> {
-                        showFailure(R.string.user_data_load_failed, userResult)
-                        logout()
-                    }
-                    is ApiResult.Timeout, is ApiResult.Unknown -> {
-                        _uiState.update { it.copy(user = null) }
-                        showFailure(R.string.user_data_load_failed, userResult)
-                    }
+                    // only an ended session logs out; otherwise (e.g. no connection) the user can try again
                     is ApiResult.Unauthorized -> logout()
+                    else -> showFailure(R.string.user_data_load_failed, userResult)
                 }
             }
         }
@@ -167,7 +159,8 @@ class MyIncidentListViewModel(
     }
 
     fun refreshIncidents() {
-        loadUserIncidents()
+        // the user data did not load the first time, e.g. without a connection: try that again too
+        if (_uiState.value.user == null) loadUserData() else loadUserIncidents()
     }
 
     fun clearToastMessage() {

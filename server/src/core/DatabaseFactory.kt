@@ -10,9 +10,9 @@ import org.jetbrains.exposed.v1.jdbc.transactions.suspendTransaction
 /**
  * Single place where the JDBC connection is configured and the schema is migrated.
  *
- * Only the four [init] parameters are database-specific, so moving from H2 to a real database
- * (PostgreSQL) is a matter of passing another url/driver/credentials; the tables and the
- * repositories stay exactly the same.
+ * Only the [init] parameters and the migrations are database-specific, so moving from H2 to
+ * PostgreSQL is a matter of passing another url and credentials; the tables and the repositories
+ * stay exactly the same.
  */
 object DatabaseFactory {
 
@@ -30,28 +30,38 @@ object DatabaseFactory {
     const val H2_DRIVER = "org.h2.Driver"
 
     // --- PostgreSQL -----------------------------------------------------------------------------
-    // Add the driver dependencies (org.postgresql:postgresql and org.flywaydb:flyway-database-postgresql)
-    // and call, for example:
-    //   DatabaseFactory.init(
-    //       url = "jdbc:postgresql://localhost:5432/incidents",
-    //       driver = "org.postgresql.Driver",
-    //       user = "postgres",
-    //       password = "secret"
-    //   )
-    // The migrations are written for H2; check them (e.g. TEXT, TIMESTAMP(9)) before using them on
-    // another database. The credentials normally come from the configuration or the environment.
+    // For production: set DATABASE_URL (e.g. jdbc:postgresql://localhost:5432/incidents),
+    // DATABASE_USER and DATABASE_PASSWORD, see application.conf.
+    const val POSTGRESQL_DRIVER = "org.postgresql.Driver"
 
     /**
-     * Brings the schema up to date with the Flyway migrations in resources/db/migration and then
-     * connects Exposed to the database.
+     * The JDBC driver for [url]; only H2 and PostgreSQL are on the classpath.
+     */
+    fun driverFor(url: String): String = when (databaseType(url)) {
+        "h2" -> H2_DRIVER
+        else -> POSTGRESQL_DRIVER
+    }
+
+    // The folder of the migrations for this database, see migrate()
+    private fun databaseType(url: String): String = when {
+        url.startsWith("jdbc:h2:") -> "h2"
+        url.startsWith("jdbc:postgresql:") -> "postgresql"
+        else -> throw IllegalArgumentException("Unsupported database url '$url': use H2 or PostgreSQL")
+    }
+
+    /**
+     * Brings the schema up to date with the Flyway migrations and then connects Exposed to the
+     * database.
      *
-     * A schema change (new column, renamed column, ...) is a new migration file
-     * V<n>__description.sql next to the existing ones, together with the change of the Exposed
-     * table object. Flyway records the applied migrations in the table flyway_schema_history.
+     * The migrations are per database type, because the SQL differs (e.g. AUTO_INCREMENT versus
+     * BIGSERIAL): resources/db/migration/h2 and resources/db/migration/postgresql. A schema change
+     * (new column, renamed column, ...) is a new migration file V<n>__description.sql in both
+     * folders, together with the change of the Exposed table object. Flyway records the applied
+     * migrations in the table flyway_schema_history.
      */
     fun init(
         url: String = H2_IN_MEMORY_URL,
-        driver: String = H2_DRIVER,
+        driver: String = driverFor(url),
         user: String = "",
         password: String = ""
     ): Database {
@@ -60,16 +70,19 @@ object DatabaseFactory {
     }
 
     private fun migrate(url: String, user: String, password: String) {
+        flyway(url, user, password).migrate()
+    }
+
+    // The Flyway configuration of this application, e.g. to inspect the applied migrations
+    fun flyway(url: String, user: String = "", password: String = ""): Flyway =
         Flyway.configure()
             .dataSource(url, user, password)
-            .locations("classpath:db/migration")
+            .locations("classpath:db/migration/${databaseType(url)}")
             // A database created before Flyway was introduced already has the schema of V1, but no
             // flyway_schema_history: record it as version 1 instead of running V1 on it.
             .baselineOnMigrate(true)
             .baselineVersion("1")
             .load()
-            .migrate()
-    }
 }
 
 /**

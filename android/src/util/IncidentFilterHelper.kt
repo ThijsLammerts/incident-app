@@ -1,5 +1,6 @@
 package incident.android.util
 
+import incident.android.data.model.IncidentQuery
 import incident.shared.incidents.Category
 import incident.shared.incidents.IncidentResponse
 import incident.shared.incidents.Priority
@@ -49,6 +50,33 @@ object IncidentFilterHelper {
         val brandAndModel = incident.vehicle?.let { listOfNotNull(it.brand, it.model).joinToString(" ") }
         val matchesBrandOrModel = brandAndModel?.contains(searchQuery.trim(), ignoreCase = true) == true
         return matchesPlate || matchesBrandOrModel
+    }
+
+    /**
+     * The search and filters as the server applies them; the categories, statuses and priorities
+     * whose shown name contains the search are sent along, so "verkeer" finds TRAFFIC.
+     */
+    fun toQuery(
+        searchQuery: String = "",
+        priorityFilter: Set<Priority> = emptySet(),
+        statusFilter: Set<Status> = emptySet(),
+        categoryFilter: Set<Category> = emptySet(),
+        displayName: (Enum<*>) -> String = { it.name }
+    ): IncidentQuery {
+        val search = searchQuery.trim()
+        fun <E : Enum<E>> matching(values: List<E>): Set<E> =
+            if (search.isEmpty()) emptySet()
+            else values.filter { displayName(it).contains(search, ignoreCase = true) }.toSet()
+
+        return IncidentQuery(
+            search = search,
+            searchCategories = matching(Category.entries),
+            searchStatuses = matching(Status.entries),
+            searchPriorities = matching(Priority.entries),
+            categories = categoryFilter,
+            statuses = statusFilter,
+            priorities = priorityFilter
+        )
     }
 
     fun hasActiveFilters(

@@ -9,10 +9,8 @@ import incident.shared.core.*
 import incident.shared.incidents.*
 import incident.shared.users.*
 import incident.android.data.repository.IncidentRepository
-import incident.android.data.repository.UserRepository
-import incident.android.data.store.TokenPreferences
+import incident.android.data.api.SessionManager
 import incident.android.util.UiText
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,22 +19,19 @@ import kotlinx.coroutines.launch
 data class IncidentDetailUiState(
     val userRole: Role? = null,
     val currentIncident: IncidentResponse? = null,
-    val reportedUser: UserResponse? = null,
-    val userFetchTimeout: Boolean = false,
+    // sent along with the incident; null for an anonymous report
+    val reportedUser: ReporterResponse? = null,
     val unauthorizedState: Boolean = false,
     val toastMessage: UiText? = null
 )
 
 class IncidentDetailViewModel(
     private val incidentRepository: IncidentRepository,
-    private val tokenPreferences: TokenPreferences,
-    private val userRepository: UserRepository
+    private val session: SessionManager
 ) : BaseViewModel() {
 
     private val _uiState = MutableStateFlow(IncidentDetailUiState())
     val uiState: StateFlow<IncidentDetailUiState> = _uiState.asStateFlow()
-
-    private var userFetchJob: Job? = null
 
     init {
         loadUserRole()
@@ -45,7 +40,7 @@ class IncidentDetailViewModel(
     private fun loadUserRole() {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(
-                userRole = tokenPreferences.getUserRole()
+                userRole = session.userRole()
             )
         }
     }
@@ -69,11 +64,10 @@ class IncidentDetailViewModel(
                 when (val result = incidentRepository.getIncidentById(incidentId)) {
                     is ApiResult.Success -> {
                         val incident = result.data
-                        _uiState.value = _uiState.value.copy(currentIncident = incident)
-                        val reportedBy = incident.reportedBy
-                        if (!incident.isAnonymous && reportedBy != null) {
-                            fetchReportedUser(reportedBy)
-                        }
+                        _uiState.value = _uiState.value.copy(
+                            currentIncident = incident,
+                            reportedUser = incident.reporter.takeUnless { incident.isAnonymous }
+                        )
                     }
                     else -> handleFailure(R.string.incident_load_failed, result)
                 }
@@ -86,32 +80,8 @@ class IncidentDetailViewModel(
         clearReportedUser()
     }
 
-    fun fetchReportedUser(userId: Long) {
-        userFetchJob?.cancel()
-        _uiState.value = _uiState.value.copy(userFetchTimeout = false)
-
-        userFetchJob = viewModelScope.launch {
-            withLoading {
-                when (val result = userRepository.getUserById(userId)) {
-                    is ApiResult.Success -> {
-                        _uiState.value = _uiState.value.copy(reportedUser = result.data)
-                    }
-                    is ApiResult.Unauthorized -> _uiState.value = _uiState.value.copy(unauthorizedState = true)
-                    is ApiResult.HttpError -> _uiState.value = _uiState.value.copy(userFetchTimeout = true)
-                    is ApiResult.NetworkError -> _uiState.value = _uiState.value.copy(userFetchTimeout = true)
-                    is ApiResult.Timeout -> _uiState.value = _uiState.value.copy(userFetchTimeout = true)
-                    is ApiResult.Unknown -> _uiState.value = _uiState.value.copy(userFetchTimeout = true)
-                }
-            }
-        }
-    }
-
     fun clearReportedUser() {
-        userFetchJob?.cancel()
-        _uiState.value = _uiState.value.copy(
-            reportedUser = null,
-            userFetchTimeout = false
-        )
+        _uiState.value = _uiState.value.copy(reportedUser = null)
     }
 
     fun updatePriority(incidentId: Long, priority: Priority) {
@@ -173,10 +143,5 @@ class IncidentDetailViewModel(
 
     fun clearToastMessage() {
         _uiState.value = _uiState.value.copy(toastMessage = null)
-    }
-
-    override fun onCleared() {
-        super.onCleared()
-        userFetchJob?.cancel()
     }
 }

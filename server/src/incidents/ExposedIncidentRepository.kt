@@ -38,6 +38,24 @@ class ExposedIncidentRepository : IncidentRepository<Long> {
         }
     }
 
+    override suspend fun findPaginated(page: Int, pageSize: Int, filter: IncidentFilter): Pair<List<Incident>, Long> {
+        require(page > 0) { "Page number must be positive" }
+        require(pageSize > 0) { "Page size must be positive" }
+
+        return dbQuery {
+            val condition = filter.toCondition()
+            val totalSize = IncidentsTable.selectAll().where { condition }.count()
+            val incidents = IncidentsTable.selectAll()
+                .where { condition }
+                .orderBy(IncidentsTable.id, SortOrder.DESC)
+                .limit(pageSize)
+                .offset((page - 1).toLong() * pageSize)
+                .toIncidents()
+
+            incidents to totalSize
+        }
+    }
+
     override suspend fun findById(id: Long): Incident? = dbQuery {
         IncidentsTable.selectAll()
             .where { IncidentsTable.id eq id }
@@ -123,6 +141,38 @@ class ExposedIncidentRepository : IncidentRepository<Long> {
         }
     }
 }
+
+/**
+ * The WHERE clause for [IncidentFilter]; the same rules as [IncidentFilter.matches].
+ */
+private fun IncidentFilter.toCondition(): Op<Boolean> {
+    val conditions = mutableListOf<Op<Boolean>>()
+    if (categories.isNotEmpty()) conditions += IncidentsTable.category inList categories
+    if (statuses.isNotEmpty()) conditions += IncidentsTable.status inList statuses
+    if (priorities.isNotEmpty()) conditions += IncidentsTable.priority inList priorities
+
+    searchText?.let { text ->
+        val pattern = containsIgnoringCase(text)
+        val searchConditions = mutableListOf<Op<Boolean>>(
+            IncidentsTable.description.lowerCase() like pattern,
+            concat(" ", listOf(IncidentsTable.vehicleBrand, IncidentsTable.vehicleModel)).lowerCase() like pattern
+        )
+        plateSearch?.let { searchConditions += IncidentsTable.licensePlate like containsIgnoringCase(it).uppercase() }
+        if (matchingCategories.isNotEmpty()) searchConditions += IncidentsTable.category inList matchingCategories
+        if (matchingStatuses.isNotEmpty()) searchConditions += IncidentsTable.status inList matchingStatuses
+        if (matchingPriorities.isNotEmpty()) searchConditions += IncidentsTable.priority inList matchingPriorities
+        conditions += searchConditions.compoundOr()
+    }
+    return if (conditions.isEmpty()) Op.TRUE else conditions.compoundAnd()
+}
+
+// "%text%" in lower case, with the LIKE wildcards in the search text itself escaped
+private fun containsIgnoringCase(text: String): LikePattern {
+    val escaped = text.lowercase().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return LikePattern("%$escaped%", escapeChar = '\\')
+}
+
+private fun LikePattern.uppercase() = LikePattern(pattern.uppercase(), escapeChar)
 
 /**
  * Writes all columns except the generated `id`; shared by insert and update.

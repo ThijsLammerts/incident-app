@@ -118,7 +118,7 @@ fun LoginContent(
         ) {
             Image(
                 painter = painterResource(id = R.drawable.logo),
-                contentDescription = "App Logo",
+                contentDescription = stringResource(R.string.cd_app_logo),
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .height(200.dp)

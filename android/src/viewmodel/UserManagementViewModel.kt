@@ -9,7 +9,7 @@ import incident.shared.core.*
 import incident.shared.incidents.*
 import incident.shared.users.*
 import incident.android.data.repository.UserRepository
-import incident.android.data.store.TokenPreferences
+import incident.android.data.api.SessionManager
 import incident.android.util.UiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 
 class UserManagementViewModel(
     private val repository: UserRepository,
-    private val tokenPreferences: TokenPreferences
+    private val session: SessionManager
 ) : BaseViewModel() {
 
     data class UserManagementUiState(
@@ -43,7 +43,7 @@ class UserManagementViewModel(
 
     private fun loadUserRole() {
         viewModelScope.launch {
-            _uiState.update { it.copy(userRole = tokenPreferences.getUserRole()) }
+            _uiState.update { it.copy(userRole = session.userRole()) }
         }
     }
 

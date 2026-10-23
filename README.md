@@ -61,10 +61,18 @@ This project uses the official Kotlin Toolchain wrapper (no Gradle installation 
 | `DEVELOPMENT` | `true` | Set to `false` in production: the server then refuses to start without a strong `JWT_SECRET` |
 | `JWT_SECRET` | development value | Secret for signing tokens; at least 32 random characters in production |
 | `LICENSE_PLATE_RETENTION_DAYS` | `30` | License plates (personal data) are removed this many days after an incident was resolved |
+| `DATABASE_URL` | `jdbc:h2:file:./data/incidents;AUTO_SERVER=TRUE` | JDBC url; H2 and PostgreSQL are supported, e.g. `jdbc:postgresql://localhost:5432/incidents` |
+| `DATABASE_USER` / `DATABASE_PASSWORD` | empty | Credentials of the database |
 
-The server stores its data in `data/incidents.mv.db` (H2). The schema is managed by Flyway: every schema change is a new `server/resources/db/migration/V<n>__description.sql`, together with the change of the Exposed table. Delete the `data/` folder to start again with only the demo data.
+By default the server stores its data in `data/incidents.mv.db` (H2). The schema is managed by Flyway, with migrations per database: every schema change is a new `V<n>__description.sql` in both `server/resources/db/migration/h2` and `.../postgresql`, together with the change of the Exposed table. The PostgreSQL tests only run when `POSTGRES_TEST_URL` (and `POSTGRES_TEST_USER`/`POSTGRES_TEST_PASSWORD`) point to an empty test database; otherwise they are skipped. Delete the `data/` folder to start again with only the demo data.
 
 **Android app**: the backend address is `server_url` in `android/res/values/config.xml` (`http://10.0.2.2:8080` is the host machine as seen from the emulator; use the computer's network address on a real phone).
+
+**Sessions**: logging in returns a short-lived access token (1 hour) and a refresh token (30 days). The app sends the access token with every request; on a `401` it trades the refresh token at `POST /api/auth/refresh` for a new pair and repeats the request once. Changing the password invalidates all refresh tokens.
+
+**Incident photos** are private: `GET /api/incidents/{id}/images/{file}` only serves them to the reporter and to officials (the app adds the token to image requests too). Photos can be added by the reporter, an official, or within 15 minutes after an anonymous report. Uploaded files that no incident refers to are removed periodically.
+
+**Rate limits** per IP address: login and refresh 10/min, vehicle lookups 30/min, new reports 10/min, photo uploads 30/min.
 
 ---
 

@@ -24,6 +24,13 @@ class FakeIncidentRepository : BaseInMemoryRepository<Incident>(), IncidentRepos
     override suspend fun findIncidentsForUser(userID: Long): List<Incident> =
         sortedItems().filter { it.reportedBy == userID }
 
+    override suspend fun findPaginated(page: Int, pageSize: Int, filter: IncidentFilter): Pair<List<Incident>, Long> {
+        require(page > 0) { "Page number must be positive" }
+        require(pageSize > 0) { "Page size must be positive" }
+        val matching = sortedItems().filter(filter::matches)
+        return matching.drop((page - 1) * pageSize).take(pageSize) to matching.size.toLong()
+    }
+
     override suspend fun findIncidentsInBoundingBox(
         latMin: Double,
         latMax: Double,

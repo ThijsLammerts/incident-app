@@ -98,4 +98,21 @@ class IncidentFilterHelperTest {
         assertTrue(IncidentFilterHelper.hasActiveFilters(searchQuery = "x"))
         assertTrue(IncidentFilterHelper.hasActiveFilters(statusFilter = setOf(Status.RESOLVED)))
     }
+
+    @Test
+    fun `query for the server sends the values whose shown name matches the search`() {
+        val dutchNames = mapOf<Enum<*>, String>(Category.TRAFFIC to "Verkeer", Status.REPORTED to "Gemeld")
+        val query = IncidentFilterHelper.toQuery(
+            searchQuery = "  verk ",
+            statusFilter = setOf(Status.ASSIGNED),
+            displayName = { dutchNames[it] ?: it.name }
+        )
+
+        assertEquals("verk", query.search)
+        assertEquals(setOf(Category.TRAFFIC), query.searchCategories)
+        assertEquals(emptySet(), query.searchStatuses)
+        assertEquals(setOf(Status.ASSIGNED), query.statuses)
+        // without a search, nothing is matched by name
+        assertEquals(emptySet(), IncidentFilterHelper.toQuery(searchQuery = " ").searchCategories)
+    }
 }

@@ -51,6 +51,8 @@ dependencies:
 # JVM unit tests in android/test (run with: kotlin test -m android)
 test-dependencies:
   - $libs.kotlin.test.junit
+  - $libs.kotlinx.coroutines.test
+  - $libs.ktor.client.mock
 
 settings:
   android:

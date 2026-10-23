@@ -423,7 +423,7 @@ fun IncidentInfoCard(
                     ) {
                         Icon(
                             imageVector = CloseIcon,
-                            contentDescription = "Close",
+                            contentDescription = stringResource(R.string.cd_close),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }

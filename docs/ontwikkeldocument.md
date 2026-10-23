@@ -99,7 +99,7 @@ Het project volgt een schone, gelaagde architectuur georganiseerd per domein met
 - **Database Keuze (`DatabaseFactory.kt`)**:
   - **In-Memory H2 (standaard)**: `jdbc:h2:mem:incidents;DB_CLOSE_DELAY=-1`. Ideaal voor snelle lokale tests en demonstraties; elke herstart begint met een schone lei.
   - **Bestand-gebaseerde H2**: `jdbc:h2:file:./data/incidents;AUTO_SERVER=TRUE`. Behoudt data tussen herstarts door simpelweg de bestands-URL mee te geven aan `DatabaseFactory.init()`.
-  - **PostgreSQL**: Eenvoudig in te stellen voor productie door de PostgreSQL driver toe te voegen en de connection URL aan te passen.
+  - **PostgreSQL**: De driver zit al in het project. Stel `DATABASE_URL` (bijv. `jdbc:postgresql://localhost:5432/incidents`), `DATABASE_USER` en `DATABASE_PASSWORD` in; `DatabaseFactory` kiest dan de driver en de Flyway-migraties uit `db/migration/postgresql` (H2 gebruikt `db/migration/h2`).
 - **Idempotent Seeding (`seedDemoData`)**:
   - Bij het opstarten van de applicatie in `main()` worden automatisch demonstratie-gebruikers en incidenten geladen indien de database nog leeg is (vóórdat de HTTP-server start).
   - **Standaard testaccounts**:
@@ -111,8 +111,10 @@ Het project volgt een schone, gelaagde architectuur georganiseerd per domein met
 - Foto's bij incidenten worden via een `multipart/form-data` verzoek verzonden naar `POST /api/incidents/{id}/images`.
 - Conform ([slides 60–64](https://nomisrev.github.io/ktor-fundamentals/#/60)) worden inkomende bestanden asynchroon gestreamd naar schijf (`part.provider().copyAndClose(destinationFile.writeChannel())`).
 - Resource-vrijgave is gegarandeerd doordat elk part-element wordt verwerkt in een `try ... finally { part.release() }` blok, zodat buffers en kanalen ook bij netwerkonderbrekingen direct worden opgeruimd.
-- De bestanden worden opgeslagen in `uploads/incident-images/` met een veilige, server-gegenereerde bestandsnaam (`incident{id}-image{num}.{ext}`) na validatie van de bestandsextensie (`jpg`, `jpeg`, `png`, `webp`).
-- De bestanden zijn vervolgens publiek te bekijken via `GET /api/incidents/images/{file}`.
+- De bestanden worden opgeslagen in `uploads/incidentsImages/` met een willekeurige, server-gegenereerde bestandsnaam (UUID) na controle van de inhoud (magic bytes van JPEG, PNG of WebP, maximaal 15 MB).
+- Uploaden mag door de melder, een Official, of binnen 15 minuten na een anonieme melding; anders volgt `403`.
+- Foto's kunnen kentekens, gezichten of woningen tonen en zijn daarom niet publiek: `GET /api/incidents/{id}/images/{file}` levert ze alleen aan de melder en aan Officials. De app stuurt daarvoor ook bij het laden van afbeeldingen (Coil) het token mee.
+- Bestanden waar geen incident (meer) naar verwijst worden elke 6 uur opgeruimd.
 - Bij het verwijderen van een incident (`DELETE /api/incidents/{id}`) worden de bijbehorende afbeeldingsbestanden netjes van de schijf opgeruimd.
 
 ### 3.4 Teststrategie & Ktor `testApplication`
@@ -155,7 +157,7 @@ Hierdoor hoeft een route die voor medewerkers bedoeld is alleen `AuthRole(Role.O
 
 | Rol           | Type                       | Omschrijving                                                                 | Rechtenniveau                                                                                                                                                                                                                          |
 |:--------------|:---------------------------|:-----------------------------------------------------------------------------|:---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Anonymous** | Niet-ingelogd              | Een willekeurige burger of gast zonder JWT token.                            | Kan inloggen, een account registreren, publieke statische afbeeldingen opvragen en laagdrempelig anoniem incidenten melden (inclusief foto's uploaden). Heeft geen toegang tot historiek of beheer.                                    |
+| **Anonymous** | Niet-ingelogd              | Een willekeurige burger of gast zonder JWT token.                            | Kan inloggen, een account registreren, laagdrempelig anoniem incidenten melden (inclusief foto's uploaden). Heeft geen toegang tot historiek of beheer.                                    |
 | **User**      | Ingelogd (`Role.USER`)     | Een geregistreerde burger of melder met een geldig JWT token.                | Kan het eigen profiel beheren en incidenten melden die gekoppeld worden aan diens `userId`. Mag uitsluitend de eigen gemelde incidenten inzien, bewerken (mits nog niet afgehandeld) of verwijderen.                                   |
 | **Official**  | Ingelogd (`Role.OFFICIAL`) | Een medewerker, behandelaar of hulpdienstmedewerker (`isQualifiedOfficial`). | Mag alle gemelde incidenten inzien en doorzoeken. Is bevoegd om de status (`status`) en prioriteit (`priority`) van incidenten aan te passen. Contactgegevens van melders worden direct meegeleverd bij het opvragen van een incident. |
 | **Admin**     | Ingelogd (`Role.ADMIN`)    | Systeembeheerder met volledige controle over de API en gebruikers.           | Beschikt over alle rechten van een `Official`, aangevuld met gebruikersbeheer: alle gebruikers opvragen, specifieke gebruikersprofielen opvragen, gebruikersrollen wijzigen en gebruikersaccounts verwijderen.                         |
@@ -262,7 +264,8 @@ In de Ktor Incident API wordt autorisatie op twee niveaus gecombineerd:
 
 | Resource     | CRUD / Actie                | HTTP Endpoint                        | Anonymous |   User   | Official | Admin | Voorwaarden & Logica                                                                                               |
 |:-------------|:----------------------------|:-------------------------------------|:---------:|:--------:|:--------:|:-----:|:-------------------------------------------------------------------------------------------------------------------|
-| **Auth**     | Inloggen                    | `POST /api/auth/login`               |    ✅     |    ✅    |    ✅    |  ✅   | Valideert credentials en retourneert JWT token                                                                     |
+| **Auth**     | Inloggen                    | `POST /api/auth/login`               |    ✅     |    ✅    |    ✅    |  ✅   | Valideert credentials en retourneert een access token (1 uur) en een refresh token (30 dagen)                    |
+| **Auth**     | Sessie verlengen            | `POST /api/auth/refresh`             |    ✅     |    ✅    |    ✅    |  ✅   | Ruilt een geldige refresh token in voor een nieuw paar; ongeldig na een wachtwoordwijziging                        |
 | **User**     | Registreren                 | `POST /api/users/register`           |    ✅     |    ❌    |    ❌    |  ❌   | Registreert nieuw account; krijgt altijd `Role.USER`                                                               |
 | **User**     | Eigen profiel inzien        | `GET /api/users/me`                  |    ❌     |    ✅    |    ✅    |  ✅   | Haalt data op basis van `call.principal`                                                                           |
 | **User**     | Eigen profiel wijzigen      | `PUT /api/users/me`                  |    ❌     |    ✅    |    ✅    |  ✅   | Wachtwoord, e-mail, avatar; rol kan niet zelf gewijzigd worden                                                     |
@@ -271,11 +274,12 @@ In de Ktor Incident API wordt autorisatie op twee niveaus gecombineerd:
 | **User**     | Rol wijzigen                | `PUT /api/users/{id}/role`           |    ❌     |    ❌    |    ❌    |  ✅   | Route in `authenticateWith(roleAuth, roles = setOf(Role.ADMIN))`                                                   |
 | **User**     | Gebruiker verwijderen       | `DELETE /api/users/{id}`             |    ❌     |    ❌    |    ❌    |  ✅   | Route in `authenticateWith(roleAuth, roles = setOf(Role.ADMIN))`                                                   |
 | **Incident** | Incident melden             | `POST /api/incidents`                |    ✅     |    ✅    |    ✅    |  ✅   | `authenticateWithOptional`: koppelt `userId` indien ingelogd                                                       |
-| **Incident** | Afbeelding uploaden         | `POST /api/incidents/{id}/images`    |    ✅     |    ✅    |    ✅    |  ✅   | Multipart/form-data gekoppeld aan `incidentId`                                                                     |
+| **Incident** | Afbeelding uploaden         | `POST /api/incidents/{id}/images`    |    ✅     |    ✅    |    ✅    |  ✅   | Melder, Official, of binnen 15 minuten na een anonieme melding; anders `403`                                       |
+| **Incident** | Foto bekijken               | `GET /api/incidents/{id}/images/{file}` |    ❌     | ⚠️ Eigen |    ✅    |  ✅   | Alleen foto's die bij dit incident horen; anders `404`                                                             |
 | **Incident** | Eigen incidenten ophalen    | `GET /api/incidents/my-incidents`    |    ❌     |    ✅    |    ✅    |  ✅   | Filtert op `userId == principal.user.id`                                                                           |
 | **Incident** | Incidenten van gebruiker    | `GET /api/users/{id}/incidents`      |    ❌     | ⚠️ Eigen |    ✅    |  ✅   | Toegankelijk voor eigenaar (`id == userId`) of Official/Admin                                                      |
 | **Incident** | Alle incidenten ophalen     | `GET /api/incidents`                 |    ❌     |    ❌    |    ✅    |  ✅   | Route in `authenticateWith(roleAuth, roles = setOf(Role.OFFICIAL))`                                                |
-| **Incident** | Incidenten gepagineerd      | `GET /api/incidents/paginated`       |    ❌     |    ❌    |    ✅    |  ✅   | Query parameters `page` en `pageSize`; route in `authenticateWith(roleAuth, roles = setOf(Role.OFFICIAL))`         |
+| **Incident** | Incidenten gepagineerd      | `GET /api/incidents/paginated`       |    ❌     |    ❌    |    ✅    |  ✅   | Query parameters `page`, `pageSize` (max. 100), `search`, `category`, `status`, `priority`; route in `authenticateWith(roleAuth, roles = setOf(Role.OFFICIAL))`         |
 | **Incident** | Incident op ID opvragen     | `GET /api/incidents/{id}`            |    ❌     | ⚠️ Eigen |    ✅    |  ✅   | Eigenaar of Official/Admin (inclusief geneste `reporter`-contactgegevens); bij ongeautoriseerde `User` volgt `404` |
 | **Incident** | Incident bijwerken          | `PUT /api/incidents/{id}`            |    ❌     | ⚠️ Eigen |    ✅    |  ✅   | Alleen als `!foundIncident.isResolved` én (eigenaar of Official/Admin), anders `403`                               |
 | **Incident** | Status wijzigen             | `PATCH /api/incidents/{id}/status`   |    ❌     |    ❌    |    ✅    |  ✅   | Route in `authenticateWith(roleAuth, roles = setOf(Role.OFFICIAL))`                                                |
@@ -324,7 +328,7 @@ De lambda bepaalt welke rollen een gebruiker *bezit*. Omdat Ktor vereist dat **a
 
 ### 7.2 Authenticatie Scopes
 In de Ktor routing (`IncidentRoutes.kt` en `UserRoutes.kt`) worden endpoints onderverdeeld in:
-1. **Publiek**: Geen authenticatie-wrapper (bijvoorbeeld `/api/auth/login`, `/api/users/register`, `/api/incidents/images`).
+1. **Publiek**: Geen authenticatie-wrapper (bijvoorbeeld `/api/auth/login`, `/api/auth/refresh`, `/api/users/register`).
 2. **Optioneel geauthenticeerd (`authenticateWithOptional(roleAuth)`)**: Voor `POST /api/incidents` en `POST /api/incidents/{id}/images`. Indien een geldig Bearer-token aanwezig is, wordt het `userId` gekoppeld; ontbreekt het token, dan wordt het verzoek als anoniem opgeslagen.
 3. **Strikt geauthenticeerd (`authenticateWith(roleAuth)`)**: Vereist een valide JWT-token, ongeacht de rol. Ontbreekt het token, dan onderschept Ktor dit automatisch met een `401 Unauthorized`. Hier vallen o.a. `/my-incidents`, `/me` en de ownership-gebonden `GET`/`PUT`/`DELETE /api/incidents/{id}` onder.
 4. **Rolgebonden (`authenticateWith(roleAuth, roles = setOf(...))`)**: Vereist een valide token **én** de opgegeven rol (of een rol die deze impliceert). Voldoet de gebruiker niet, dan antwoordt Ktor via `onForbidden` met `403 Forbidden`, nog vóór de route-handler wordt uitgevoerd.

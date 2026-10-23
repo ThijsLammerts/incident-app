@@ -1,8 +1,11 @@
 package incident.android.util
 
-import android.util.Base64
-import org.json.JSONObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.util.Base64
 
+// java.util.Base64 and kotlinx.serialization instead of the Android classes, so it also works in JVM unit tests
 class JwtDecoder {
     companion object {
         fun getRoleFromToken(token: String): String? {
@@ -10,13 +13,8 @@ class JwtDecoder {
                 val parts = token.split(".")
                 if (parts.size != 3) return null
 
-                val payload = String(
-                    Base64.decode(parts[1], Base64.URL_SAFE or Base64.NO_PADDING),
-                    Charsets.UTF_8
-                )
-
-                val jsonObject = JSONObject(payload)
-                jsonObject.getString("role")
+                val payload = String(Base64.getUrlDecoder().decode(parts[1]), Charsets.UTF_8)
+                Json.parseToJsonElement(payload).jsonObject["role"]?.jsonPrimitive?.content
             } catch (e: Exception) {
                 null
             }

@@ -14,6 +14,7 @@ import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
 import kotlin.time.Duration
 import kotlin.time.Instant
+import java.io.File
 import kotlin.io.path.Path
 import kotlin.io.path.deleteIfExists
 
@@ -36,6 +37,9 @@ class IncidentService(
     suspend fun findAllPaginated(page: Int, pageSize: Int): Pair<List<Incident>, Long> {
         return incidentRepository.findAllPaginated(page, pageSize)
     }
+
+    suspend fun findPaginated(page: Int, pageSize: Int, filter: IncidentFilter): Pair<List<Incident>, Long> =
+        incidentRepository.findPaginated(page, pageSize, filter)
 
     suspend fun findById(id: Long): Incident? =
         incidentRepository.findById(id)
@@ -91,6 +95,23 @@ class IncidentService(
         }
         expired.forEach { incidentRepository.save(it.copy(licensePlate = null, vehicle = null)) }
         return expired.size
+    }
+
+    /**
+     * Deletes the files in [imagesDir] that belong to no incident (any more), e.g. left behind by an
+     * upload that failed halfway. Files younger than [minAge] are skipped: they may belong to an
+     * upload that is still being processed. Returns the number of deleted files.
+     */
+    suspend fun removeOrphanImages(imagesDir: File, minAge: Duration, now: Instant = currentInstant()): Int {
+        val referenced = incidentRepository.findAll().flatMapTo(mutableSetOf()) { it.images }
+        return withContext(Dispatchers.IO) {
+            imagesDir.listFiles().orEmpty()
+                .filter { file ->
+                    file.isFile && file.name !in referenced &&
+                            Instant.fromEpochMilliseconds(file.lastModified()) + minAge < now
+                }
+                .count { it.delete() }
+        }
     }
 
     suspend fun changeStatus(incident: Incident, status: Status): Incident {

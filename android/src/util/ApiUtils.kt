@@ -2,7 +2,7 @@ package incident.android.util
 
 import android.util.Log
 import incident.android.data.model.ApiResult
-import incident.android.data.store.TokenPreferences
+import incident.android.data.api.SessionManager
 import io.ktor.client.call.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
@@ -12,13 +12,19 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.net.SocketTimeoutException
 
+/**
+ * Sends a request and turns the response into an [ApiResult]. [block] gets the access token (null
+ * when there is none) and must send it as Authorization header. When the server answers 401 to a
+ * request with a token, the token has probably expired: the session is refreshed and the request is
+ * sent once more, with the new token.
+ */
 suspend inline fun <reified T> performRequest(
-    tokenPreferences: TokenPreferences,
+    session: SessionManager,
     requiresAuth: Boolean = true,
     optionalAuth: Boolean = false,
     crossinline block: suspend (token: String?) -> HttpResponse
 ): ApiResult<T> = withContext(Dispatchers.IO) {
-    val token = if (requiresAuth || optionalAuth) tokenPreferences.getToken() else null
+    val token = if (requiresAuth || optionalAuth) session.accessToken() else null
 
     // Only fail if auth is required AND token is missing
     if (requiresAuth && !optionalAuth && token == null) {
@@ -26,10 +32,18 @@ suspend inline fun <reified T> performRequest(
     }
 
     try {
-        val response = block(token)
+        var response = block(token)
+        if (response.status == HttpStatusCode.Unauthorized && token != null) {
+            response = when (val refreshed = session.refresh(token)) {
+                is ApiResult.Success -> block(refreshed.data)
+                is ApiResult.HttpError -> return@withContext refreshed
+                // the session has ended: without an account, e.g. reporting, continue anonymously
+                else -> if (optionalAuth) block(null) else return@withContext ApiResult.Unauthorized
+            }
+        }
         when {
             response.status == HttpStatusCode.Unauthorized -> {
-                if (requiresAuth) tokenPreferences.clearToken()
+                if (requiresAuth) session.logout()
                 ApiResult.Unauthorized
             }
             response.status.isSuccess() -> ApiResult.Success(response.body())

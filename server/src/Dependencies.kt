@@ -9,6 +9,7 @@ import incident.server.incidents.IncidentService
 import incident.server.users.ExposedUserRepository
 import incident.server.users.UserRepository
 import incident.server.users.UserService
+import incident.server.vehicles.CachingVehicleRegistry
 import incident.server.vehicles.RdwVehicleRegistry
 import incident.server.vehicles.VehicleRegistry
 
@@ -25,7 +26,7 @@ fun dependencies(
     jwtConfig: JwtConfig,
     userRepository: UserRepository<Long> = ExposedUserRepository(),
     incidentRepository: IncidentRepository<Long> = ExposedIncidentRepository(),
-    vehicleRegistry: VehicleRegistry = RdwVehicleRegistry()
+    vehicleRegistry: VehicleRegistry = CachingVehicleRegistry(RdwVehicleRegistry())
 ): Dependencies {
     val userService = UserService(userRepository)
     val incidentService = IncidentService(incidentRepository, vehicleRegistry)

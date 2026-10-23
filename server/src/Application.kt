@@ -48,9 +48,17 @@ data class PrivacyConfig(
 )
 
 @Serializable
+data class DatabaseConfig(
+    val url: String = DatabaseFactory.H2_FILE_URL,
+    val user: String = "",
+    val password: String = ""
+)
+
+@Serializable
 data class AppConfig(
     val server: ServerConfig = ServerConfig(),
     val jwt: JwtConfig,
+    val database: DatabaseConfig = DatabaseConfig(),
     val privacy: PrivacyConfig = PrivacyConfig()
 )
 
@@ -61,8 +69,13 @@ fun main() {
         log.warn("Using the development JWT secret; set JWT_SECRET and DEVELOPMENT=false in production")
     }
 
-    // Stored in ./data/incidents.mv.db, so reports survive a restart; demo data is only added to an empty database
-    DatabaseFactory.init(url = DatabaseFactory.H2_FILE_URL)
+    // By default H2 in ./data/incidents.mv.db, see database in application.conf; demo data is only
+    // added to an empty database
+    DatabaseFactory.init(
+        url = appConfig.database.url,
+        user = appConfig.database.user,
+        password = appConfig.database.password
+    )
 
     val userRepository = ExposedUserRepository()
     val incidentRepository = ExposedIncidentRepository()
@@ -82,6 +95,7 @@ fun main() {
             incidentService = dependencies.incidentService,
             retention = appConfig.privacy.licensePlateRetentionDays.days
         )
+        scheduleOrphanImageRemoval(dependencies.incidentService)
     }.start(wait = true)
 }
 
@@ -109,6 +123,16 @@ fun Application.module(dependencies: Dependencies) {
         }
         // every vehicle lookup is forwarded to the public RDW API
         register(VEHICLES_RATE_LIMIT) {
+            rateLimiter(limit = 30, refillPeriod = 1.minutes)
+            requestKey { call -> call.request.origin.remoteAddress }
+        }
+        // reporting works without an account, so limit how much one address can send
+        register(REPORTS_RATE_LIMIT) {
+            rateLimiter(limit = 10, refillPeriod = 1.minutes)
+            requestKey { call -> call.request.origin.remoteAddress }
+        }
+        // a report can have several photos, hence the higher limit
+        register(UPLOADS_RATE_LIMIT) {
             rateLimiter(limit = 30, refillPeriod = 1.minutes)
             requestKey { call -> call.request.origin.remoteAddress }
         }

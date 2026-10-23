@@ -10,5 +10,13 @@ data class LoginRequest(
 
 @Serializable
 data class TokenResponse(
-    val token: String
+    // short-lived access token, sent as "Authorization: Bearer <token>"
+    val token: String,
+    // long-lived token to get a new access token from /api/auth/refresh without logging in again
+    val refreshToken: String? = null
+)
+
+@Serializable
+data class RefreshTokenRequest(
+    val refreshToken: String
 )

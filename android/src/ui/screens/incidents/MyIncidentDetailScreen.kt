@@ -515,7 +515,7 @@ private fun IncidentHeaderCard(
                             )
                             Icon(
                                 imageVector = ArrowDropDownIcon,
-                                contentDescription = "Expand",
+                                contentDescription = stringResource(R.string.cd_expand),
                                 tint = Color(0xFF6B7280)
                             )
                         }
@@ -769,7 +769,7 @@ private fun IncidentImagesCard(incident: IncidentResponse) {
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     items(incident.images.count()) { index ->
-                        val imageUrl = koinInject<ServerConfig>().incidentImageUrl(incident.images[index])
+                        val imageUrl = koinInject<ServerConfig>().incidentImageUrl(incident.id, incident.images[index])
                         Surface(
                             shape = RoundedCornerShape(16.dp),
                             modifier = Modifier.size(140.dp),

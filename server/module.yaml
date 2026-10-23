@@ -23,6 +23,9 @@ dependencies:
   - $libs.h2
   # database schema migrations, see resources/db/migration
   - $libs.flyway.core
+  # PostgreSQL, for production (DATABASE_URL=jdbc:postgresql://...)
+  - $libs.postgresql
+  - $libs.flyway.database.postgresql
   # HTTP client for the RDW open data API (vehicle lookup by license plate)
   - $libs.ktor.client.core
   - $libs.ktor.client.cio

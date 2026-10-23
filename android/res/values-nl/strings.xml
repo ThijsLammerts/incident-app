@@ -178,8 +178,6 @@
     <string name="due">EINDDATUM</string>
     <string name="reported_by">GEMELD DOOR</string>
     <string name="anonymous_report">Anonieme melding</string>
-    <string name="failed_to_retrieve_user_information">Kon gebruikersinformatie niet ophalen</string>
-    <string name="request_timed_out_please_try_again">Verzoek duurde te lang. Probeer het opnieuw.</string>
     <string name="load_more">Meer laden</string>
     <string name="try_adjusting_your_search_or_filters">Probeer zoekopdracht of filters aan te passen</string>
     <string name="user_management">Gebruikersbeheer</string>
@@ -206,4 +204,22 @@
     <string name="location_permission_is_required_to_show_the_map">Locatietoestemming is vereist om de kaart te tonen</string>
     <string name="grant_permission">Geef toestemming</string>
     <string name="tap_on_the_map_to_select_a_new_location">Tik op de kaart om een nieuwe locatie te selecteren</string>
+
+    <!-- Descriptions of icons and images for screen readers (TalkBack) -->
+    <string name="cd_close">Sluiten</string>
+    <string name="cd_back">Terug</string>
+    <string name="cd_app_logo">App-logo</string>
+    <string name="cd_expand">Uitklappen</string>
+    <string name="cd_user_avatar">Profielfoto</string>
+    <string name="cd_settings">Instellingen</string>
+    <string name="cd_user_profile">Gebruikersprofiel</string>
+    <string name="cd_language_settings">Taalinstellingen</string>
+    <string name="cd_add_photo">Foto toevoegen</string>
+    <string name="cd_photo">Foto</string>
+    <string name="cd_remove_photo">Foto verwijderen</string>
+    <string name="cd_warning">Waarschuwing</string>
+    <string name="cd_delete_incident">Incident verwijderen</string>
+    <string name="cd_fullscreen_photo">Foto, schermvullend</string>
+    <string name="cd_clear_search">Zoekopdracht wissen</string>
+    <string name="cd_change_role">Rol wijzigen</string>
 </resources>

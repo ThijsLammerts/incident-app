@@ -244,7 +244,7 @@ fun UserSearchBar(
                 IconButton(onClick = { onSearchQueryChange("") }) {
                     Icon(
                         imageVector = CloseIcon,
-                        contentDescription = "Clear search",
+                        contentDescription = stringResource(R.string.cd_clear_search),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -302,7 +302,7 @@ fun UserItem(
                 ) {
                     Icon(
                         imageVector = DeleteFilledIcon,
-                        contentDescription = "Delete",
+                        contentDescription = stringResource(R.string.delete),
                         tint = Color.White,
                         modifier = Modifier.size(24.dp)
                     )
@@ -432,7 +432,7 @@ fun UserCard(
                         )
                         Icon(
                             imageVector = ArrowDropDownIcon,
-                            contentDescription = "Change role",
+                            contentDescription = stringResource(R.string.cd_change_role),
                             tint = Color.White,
                             modifier = Modifier.size(20.dp)
                         )
@@ -490,7 +490,7 @@ fun DeleteConfirmationDialog(
         icon = {
             Icon(
                 imageVector = DeleteFilledIcon,
-                contentDescription = "Delete",
+                contentDescription = stringResource(R.string.delete),
                 tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(32.dp)
             )

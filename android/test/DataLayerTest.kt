@@ -17,13 +17,13 @@ class DataLayerTest {
         val config = ServerConfig("http://10.0.2.2:8080/")
 
         assertEquals("http://10.0.2.2:8080/api", config.apiUrl)
-        // the server serves the photos at /api/incidents/images
+        // the photos are served per incident, only to the reporter and officials
         assertEquals(
-            "http://10.0.2.2:8080/api/incidents/images/incident1-image1.jpeg",
-            config.incidentImageUrl("incident1-image1.jpeg")
+            "http://10.0.2.2:8080/api/incidents/7/images/incident1-image1.jpeg",
+            config.incidentImageUrl(7, "incident1-image1.jpeg")
         )
-        assertEquals("https://example.com/a.png", config.incidentImageUrl("https://example.com/a.png"))
-        assertNull(config.incidentImageUrl(" "))
+        assertEquals("https://example.com/a.png", config.incidentImageUrl(7, "https://example.com/a.png"))
+        assertNull(config.incidentImageUrl(7, " "))
     }
 
     // (the R class is not available in these JVM tests, so the classification is tested, not the texts)

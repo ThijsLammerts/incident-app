@@ -4,6 +4,7 @@ import io.ktor.server.application.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.io.File
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 
@@ -23,6 +24,24 @@ fun Application.scheduleLicensePlateRemoval(
             if (removed > 0) {
                 log.info("Removed the license plates of $removed incidents resolved more than $retention ago")
             }
+            delay(interval)
+        }
+    }
+}
+
+/**
+ * Periodically deletes photos that belong to no incident, see [IncidentService.removeOrphanImages].
+ */
+fun Application.scheduleOrphanImageRemoval(
+    incidentService: IncidentService,
+    imagesDir: File = File(INCIDENT_IMAGES_DIR),
+    minAge: Duration = 1.hours,
+    interval: Duration = 6.hours
+) {
+    launch {
+        while (isActive) {
+            val removed = incidentService.removeOrphanImages(imagesDir, minAge)
+            if (removed > 0) log.info("Deleted $removed photos that belonged to no incident")
             delay(interval)
         }
     }

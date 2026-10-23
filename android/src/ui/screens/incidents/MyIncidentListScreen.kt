@@ -244,7 +244,7 @@ private fun MyIncidentListContent(
                     ) {
                         Icon(
                             imageVector = PersonIcon,
-                            contentDescription = "User Avatar",
+                            contentDescription = stringResource(R.string.cd_user_avatar),
                             tint = Color(0xFF0D47A1),
                             modifier = Modifier.size(32.dp)
                         )
@@ -278,7 +278,7 @@ private fun MyIncidentListContent(
                     ) {
                         Icon(
                             imageVector = SettingsIcon,
-                            contentDescription = "Settings",
+                            contentDescription = stringResource(R.string.cd_settings),
                             tint = Color.White,
                             modifier = Modifier.size(20.dp)
                         )
@@ -412,7 +412,7 @@ private fun MyIncidentListContent(
                             ) {
                                 Icon(
                                     imageVector = UserAttributesIcon,
-                                    contentDescription = "User profile",
+                                    contentDescription = stringResource(R.string.cd_user_profile),
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Text(
@@ -443,7 +443,7 @@ private fun MyIncidentListContent(
                             ) {
                                 Icon(
                                     imageVector = LanguageIcon,
-                                    contentDescription = "Language settings",
+                                    contentDescription = stringResource(R.string.cd_language_settings),
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Text(
@@ -471,7 +471,7 @@ private fun MyIncidentListContent(
                             ) {
                                 Icon(
                                     imageVector = LogoutIcon,
-                                    contentDescription = "Logout",
+                                    contentDescription = stringResource(R.string.logout),
                                     tint = Color(0xFFD32F2F),
                                     modifier = Modifier.size(20.dp)
                                 )

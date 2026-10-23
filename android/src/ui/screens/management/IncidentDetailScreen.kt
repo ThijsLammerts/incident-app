@@ -60,6 +60,7 @@ import coil.compose.AsyncImage
 import incident.android.R
 import incident.shared.incidents.IncidentResponse
 import incident.shared.incidents.Priority
+import incident.shared.incidents.ReporterResponse
 import incident.shared.incidents.Status
 import incident.android.ui.components.IncidentVehicleCard
 import incident.android.ui.components.IncidentMap
@@ -234,7 +235,6 @@ fun IncidentDetailScreen(
                         incident = incident,
                         reportedUser = uiState.reportedUser,
                         selectedLocation = selectedLocation,
-                        userFetchTimeout = uiState.userFetchTimeout,
                         onPriorityChange = { priority ->
                             viewModel.updatePriority(incident.id, priority)
                         },
@@ -283,7 +283,7 @@ private fun FullscreenImageDialog(
         ) {
             AsyncImage(
                 model = imageUrl,
-                contentDescription = "Fullscreen image",
+                contentDescription = stringResource(R.string.cd_fullscreen_photo),
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(16.dp),
@@ -303,7 +303,7 @@ private fun FullscreenImageDialog(
             ) {
                 Icon(
                     imageVector = CloseIcon,
-                    contentDescription = "Close",
+                    contentDescription = stringResource(R.string.cd_close),
                     tint = Color.White,
                     modifier = Modifier.size(24.dp)
                 )
@@ -315,8 +315,7 @@ private fun FullscreenImageDialog(
 @Composable
 private fun IncidentManagementContent(
     incident: IncidentResponse,
-    reportedUser: incident.shared.users.UserResponse?,
-    userFetchTimeout: Boolean,
+    reportedUser: ReporterResponse?,
     selectedLocation: Pair<Double, Double>?,
     onPriorityChange: (Priority) -> Unit,
     onStatusChange: (Status) -> Unit,
@@ -342,8 +341,7 @@ private fun IncidentManagementContent(
 
         ReporterInfoCard(
             incident = incident,
-            reportedUser = reportedUser,
-            userFetchTimeout = userFetchTimeout
+            reportedUser = reportedUser
         )
 
         IncidentDescriptionCard(incident.description)
@@ -481,7 +479,7 @@ private fun IncidentManagementHeaderCard(
                             )
                             Icon(
                                 imageVector = ArrowDropDownIcon,
-                                contentDescription = "Expand",
+                                contentDescription = stringResource(R.string.cd_expand),
                                 tint = getPriorityColor(incident.priority)
                             )
                         }
@@ -557,7 +555,7 @@ private fun IncidentManagementHeaderCard(
                             }
                             Icon(
                                 imageVector = ArrowDropDownIcon,
-                                contentDescription = "Expand",
+                                contentDescription = stringResource(R.string.cd_expand),
                                 tint = getStatusColor(incident.status)
                             )
                         }
@@ -660,8 +658,7 @@ private fun DateInfoRow(
 @Composable
 private fun ReporterInfoCard(
     incident: IncidentResponse,
-    reportedUser: incident.shared.users.UserResponse?,
-    userFetchTimeout: Boolean
+    reportedUser: ReporterResponse?
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -722,41 +719,6 @@ private fun ReporterInfoCard(
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color(0xFF92400E)
-                            )
-                        }
-                    }
-                }
-                // Timeout occurred
-                userFetchTimeout -> {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = Color(0xFFFEE2E2),
-                        border = BorderStroke(1.dp, Color(0xFFEF4444))
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Icon(
-                                imageVector = DeleteIcon,
-                                contentDescription = null,
-                                tint = Color(0xFFDC2626),
-                                modifier = Modifier.size(32.dp)
-                            )
-                            Text(
-                                text = stringResource(R.string.failed_to_retrieve_user_information),
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFFDC2626)
-                            )
-                            Text(
-                                text = stringResource(R.string.request_timed_out_please_try_again),
-                                fontSize = 12.sp,
-                                color = Color(0xFF991B1B)
                             )
                         }
                     }
@@ -937,7 +899,7 @@ private fun IncidentImagesCard(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     items(incident.images.size) { index ->
-                        val imageUrl = koinInject<ServerConfig>().incidentImageUrl(incident.images[index])
+                        val imageUrl = koinInject<ServerConfig>().incidentImageUrl(incident.id, incident.images[index])
 
                         Surface(
                             shape = RoundedCornerShape(16.dp),

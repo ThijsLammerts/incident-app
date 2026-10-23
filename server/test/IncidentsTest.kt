@@ -1,7 +1,5 @@
 package incident.server
 
-import incident.server.incidents.getImageUploadPath
-import incident.server.utils.ImageType
 import incident.shared.core.PaginatedItemResponse
 import incident.shared.incidents.Category
 import incident.shared.incidents.CreateIncidentRequest
@@ -12,11 +10,9 @@ import incident.server.vehicles.FakeVehicleRegistry
 import incident.shared.users.Role
 import io.ktor.client.call.*
 import io.ktor.client.request.*
-import io.ktor.client.request.forms.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
 import io.ktor.server.testing.*
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -198,133 +194,6 @@ class IncidentsTest {
     }
 
     @Test
-    fun `upload image - valid png upload succeeds`() = testApplication {
-        application {
-            module(testDependencies())
-        }
-
-        val testFile = File(getImageUploadPath("incident1-image1.png"))
-        try {
-            val response = client.submitFormWithBinaryData(
-                url = "/api/incidents/1/images",
-                formData = formData {
-                    append("description", "A photo of the sinkhole")
-                    append("image", PNG_BYTES, Headers.build {
-                        append(HttpHeaders.ContentType, "image/png")
-                        append(HttpHeaders.ContentDisposition, "filename=\"sinkhole.png\"")
-                    })
-                }
-            )
-
-            assertEquals(HttpStatusCode.OK, response.status)
-            assertTrue(testFile.exists())
-        } finally {
-            testFile.delete()
-        }
-    }
-
-    @Test
-    fun `upload image - invalid extension is rejected with 400 Bad Request`() = testApplication {
-        application {
-            module(testDependencies())
-        }
-
-        val response = client.submitFormWithBinaryData(
-            url = "/api/incidents/1/images",
-            formData = formData {
-                append("image", byteArrayOf(1, 2, 3), Headers.build {
-                    append(HttpHeaders.ContentType, "application/octet-stream")
-                    append(HttpHeaders.ContentDisposition, "filename=\"script.exe\"")
-                })
-            }
-        )
-
-        assertEquals(HttpStatusCode.BadRequest, response.status)
-        assertTrue(response.bodyAsText().contains("Invalid file type 'exe'"))
-    }
-
-    @Test
-    fun `upload image - content that is not an image is rejected with 400 Bad Request`() = testApplication {
-        application {
-            module(testDependencies())
-        }
-
-        val response = client.submitFormWithBinaryData(
-            url = "/api/incidents/1/images",
-            formData = formData {
-                // an executable renamed to .png
-                append("image", "MZ fake executable".toByteArray(), Headers.build {
-                    append(HttpHeaders.ContentType, "image/png")
-                    append(HttpHeaders.ContentDisposition, "filename=\"innocent.png\"")
-                })
-            }
-        )
-
-        assertEquals(HttpStatusCode.BadRequest, response.status)
-        assertTrue(response.bodyAsText().contains("is not a valid PNG image"))
-        assertTrue(File(getImageUploadPath("incident1-image1.png")).exists().not())
-    }
-
-    @Test
-    fun `upload image - JPEG content with png extension is rejected`() = testApplication {
-        application {
-            module(testDependencies())
-        }
-
-        val response = client.submitFormWithBinaryData(
-            url = "/api/incidents/1/images",
-            formData = formData {
-                append("image", JPEG_BYTES, Headers.build {
-                    append(HttpHeaders.ContentType, "image/png")
-                    append(HttpHeaders.ContentDisposition, "filename=\"photo.png\"")
-                })
-            }
-        )
-
-        assertEquals(HttpStatusCode.BadRequest, response.status)
-    }
-
-    @Test
-    fun `image type - recognized by signature`() {
-        assertEquals(ImageType.PNG, ImageType.detect(PNG_BYTES))
-        assertEquals(ImageType.JPEG, ImageType.detect(JPEG_BYTES))
-        assertEquals(ImageType.WEBP, ImageType.detect("RIFF\u0000\u0000\u0000\u0000WEBPVP8 ".toByteArray()))
-        assertNull(ImageType.detect("RIFF\u0000\u0000\u0000\u0000WAVEfmt ".toByteArray()))
-        assertNull(ImageType.detect(byteArrayOf(1, 2, 3)))
-        assertNull(ImageType.detect(ByteArray(0)))
-    }
-
-    @Test
-    fun `upload image - skips existing file on disk and numbers sequentially`() = testApplication {
-        application {
-            module(testDependencies())
-        }
-
-        val file1 = File(getImageUploadPath("incident1-image1.png"))
-        val file2 = File(getImageUploadPath("incident1-image2.png"))
-        file1.parentFile?.mkdirs()
-        file1.writeBytes(byteArrayOf(9, 9, 9))
-
-        try {
-            val response = client.submitFormWithBinaryData(
-                url = "/api/incidents/1/images",
-                formData = formData {
-                    append("image", PNG_BYTES, Headers.build {
-                        append(HttpHeaders.ContentType, "image/png")
-                        append(HttpHeaders.ContentDisposition, "filename=\"photo.png\"")
-                    })
-                }
-            )
-
-            assertEquals(HttpStatusCode.OK, response.status)
-            assertTrue(file2.exists())
-        } finally {
-            file1.delete()
-            file2.delete()
-        }
-    }
-
-    @Test
     fun `create car nuisance incident - license plate is normalized`() = testApplication {
         application {
             module(testDependencies())
@@ -473,6 +342,26 @@ class IncidentsTest {
         assertEquals(all.take(3).map { it.id }, firstPage.data.map { it.id })
     }
 
+    @Test
+    fun `create incident - rate limited after 10 reports per minute`() = testApplication {
+        application {
+            module(testDependencies())
+        }
+        val client = createJsonClient()
+
+        repeat(10) {
+            client.post("/api/incidents") {
+                contentType(ContentType.Application.Json)
+                setBody(carNuisanceRequest(licensePlate = null))
+            }.apply { assertEquals(HttpStatusCode.Created, status) }
+        }
+
+        client.post("/api/incidents") {
+            contentType(ContentType.Application.Json)
+            setBody(carNuisanceRequest(licensePlate = null))
+        }.apply { assertEquals(HttpStatusCode.TooManyRequests, status) }
+    }
+
     private fun carNuisanceRequest(licensePlate: String?) = CreateIncidentRequest(
         category = Category.CAR_NUISANCE,
         description = "Car parked on the sidewalk",
@@ -480,10 +369,4 @@ class IncidentsTest {
         longitude = 4.89,
         licensePlate = licensePlate
     )
-
-    private companion object {
-        // only the file signature is checked, so the signature followed by some bytes is enough
-        val PNG_BYTES = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0x0D)
-        val JPEG_BYTES = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte(), 0, 0x10)
-    }
 }

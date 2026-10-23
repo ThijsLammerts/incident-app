@@ -19,6 +19,7 @@ import io.ktor.http.*
 import io.ktor.http.content.*
 import io.ktor.server.auth.*
 import io.ktor.server.plugins.*
+import io.ktor.server.plugins.ratelimit.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
@@ -32,29 +33,21 @@ import kotlinx.coroutines.withContext
 import kotlinx.io.readByteArray
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.util.UUID
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 // An upload must have one of these extensions AND content of the matching type (see ImageType).
 // The images are stored as uploaded and never decoded by the server.
 private val ALLOWED_IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp")
 private const val MAX_IMAGE_BYTES = 15L * 1024 * 1024
-private val IMAGE_INDEX_REGEX = Regex("""-image(\d+)\.""")
 
-private fun getNextImageNumber(incidentId: Long, currentImages: List<String>, startFrom: Int = 1): Int {
-    val maxDbIndex = currentImages.mapNotNull { name ->
-        IMAGE_INDEX_REGEX.find(name)?.groupValues?.get(1)?.toIntOrNull()
-    }.maxOrNull() ?: 0
+// An anonymous reporter cannot prove that a report is theirs, so photos can only be added to an
+// anonymous report shortly after it was created (the app uploads them right after creating it)
+private val ANONYMOUS_UPLOAD_WINDOW = 15.minutes
 
-    var nextNr = maxOf(startFrom, maxDbIndex + 1)
-
-    while (ALLOWED_IMAGE_EXTENSIONS.any { ext ->
-        File(getImageUploadPath("incident$incidentId-image$nextNr.$ext")).exists()
-    }) {
-        nextNr++
-    }
-
-    return nextNr
-}
+val REPORTS_RATE_LIMIT = RateLimitName("reports")
+val UPLOADS_RATE_LIMIT = RateLimitName("uploads")
 
 fun Route.incidentRoutes(
     incidentService: IncidentService,
@@ -62,10 +55,15 @@ fun Route.incidentRoutes(
     roleAuth: RoleAuthScheme
 ) {
     // Anyone may create an Incident, if anonymous the issuer cannot edit the Incident later.
-    // When an authenticated user creates an Incident, the userId identifies the user who created this Incident
+    // When an authenticated user creates an Incident, the userId identifies the user who created this Incident.
+    // Rate limited per IP address, because this is possible without an account.
     authenticateWithOptional(roleAuth) {
-        post { createIncident(incidentService) }
-        post("/{incidentId}/images") { uploadIncidentImages(incidentService) }
+        rateLimit(REPORTS_RATE_LIMIT) {
+            post { createIncident(incidentService) }
+        }
+        rateLimit(UPLOADS_RATE_LIMIT) {
+            post("/{incidentId}/images") { uploadIncidentImages(incidentService) }
+        }
     }
 
     // Only ADMIN or OFFICIAL (a "qualified official") may access these routes;
@@ -83,6 +81,7 @@ fun Route.incidentRoutes(
     authenticateWith(roleAuth) {
         get("/my-incidents") { getMyIncidents(incidentService) }
         get("/{incidentId}") { getIncidentById(incidentService, userService) }
+        get("/{incidentId}/images/{fileName}") { getIncidentImage(incidentService) }
         delete("/{incidentId}") { deleteIncident(incidentService) }
         put("/{incidentId}") { updateIncident(incidentService) }
     }
@@ -118,9 +117,19 @@ private suspend fun RoutingContext.uploadIncidentImages(incidentService: Inciden
     val foundIncident = incidentService.findById(incidentId)
         ?: throw NotFoundException("Incident with id $incidentId not found")
 
+    val mayAddPhotos = isQualifiedOfficial() ||
+            foundIncident.isReportedByCurrentUser(call.userId()) ||
+            (foundIncident.isAnonymous && currentInstant() < foundIncident.createdAt + ANONYMOUS_UPLOAD_WINDOW)
+    if (!mayAddPhotos) {
+        call.respond(
+            HttpStatusCode.Forbidden,
+            ApiError("Only the reporter or an official may add photos to this incident.")
+        )
+        return
+    }
+
     var fileDescription = ""
     val uploadedFileNames = mutableListOf<String>()
-    var nextIncidentImageNr = getNextImageNumber(incidentId, foundIncident.images)
     // the reason the upload was rejected; the remaining parts are then skipped
     var rejection: String? = null
 
@@ -151,7 +160,7 @@ private suspend fun RoutingContext.uploadIncidentImages(incidentService: Inciden
                     val normalizedExtension = if (rawExtension == "jpg") "jpeg" else rawExtension
 
                     // Read at most one byte more than allowed, to detect a file that is too large
-                    val bytes = part.provider().readRemaining(MAX_IMAGE_BYTES + 1).readByteArray()
+                    val bytes = part.provider().readBuffer(MAX_IMAGE_BYTES + 1).readByteArray()
                     if (bytes.size > MAX_IMAGE_BYTES) {
                         rejection = "Image '$rawFileName' is larger than ${MAX_IMAGE_BYTES / (1024 * 1024)} MB"
                         return@forEachPart
@@ -171,8 +180,8 @@ private suspend fun RoutingContext.uploadIncidentImages(incidentService: Inciden
                         uploadDir.mkdirs()
                     }
 
-                    nextIncidentImageNr = getNextImageNumber(incidentId, foundIncident.images, nextIncidentImageNr)
-                    val fileName = "incident${incidentId}-image$nextIncidentImageNr.$normalizedExtension"
+                    // A random name, so photos cannot be found by guessing (incident1-image1, ...)
+                    val fileName = "${UUID.randomUUID()}.$normalizedExtension"
                     val destinationFile = File(getImageUploadPath(fileName))
 
                     call.application.environment.log.info(
@@ -183,8 +192,6 @@ private suspend fun RoutingContext.uploadIncidentImages(incidentService: Inciden
 
                     incidentService.addImage(incidentId, fileName)
                     uploadedFileNames.add(fileName)
-
-                    nextIncidentImageNr++
                 }
 
                 else -> {}
@@ -203,9 +210,7 @@ private suspend fun RoutingContext.uploadIncidentImages(incidentService: Inciden
     } else if (uploadedFileNames.size == 1) {
         call.respond(
             HttpStatusCode.OK,
-            "${fileDescription.ifBlank { "Image" }} is uploaded for incident with id: $incidentId to ${
-                getImageUploadPath(uploadedFileNames[0])
-            }"
+            "${fileDescription.ifBlank { "Image" }} is uploaded for incident with id: $incidentId as ${uploadedFileNames[0]}"
         )
     } else {
         call.respond(
@@ -215,10 +220,41 @@ private suspend fun RoutingContext.uploadIncidentImages(incidentService: Inciden
     }
 }
 
+/**
+ * A photo may show license plates, faces or homes, so only the reporter and officials get it. A
+ * photo of someone else's incident gives 404 (not 403), so its existence is not revealed either.
+ */
+private suspend fun RoutingContext.getIncidentImage(incidentService: IncidentService) {
+    val incidentId: Long by call.pathParameters
+    val fileName: String by call.pathParameters
+
+    val incident = incidentService.findById(incidentId) ?: throw NotFoundException()
+    val mayView = isQualifiedOfficial() || incident.isReportedByCurrentUser(call.userId())
+    // only a file that belongs to this incident: this also rules out paths like ../../secret
+    if (!mayView || fileName !in incident.images) throw NotFoundException()
+
+    val file = File(getImageUploadPath(fileName))
+    if (!file.isFile) throw NotFoundException()
+    call.respondFile(file)
+}
+
 private suspend fun RoutingContext.getAllIncidents(incidentService: IncidentService) {
     val incidents = incidentService.findAll()
     call.respond(incidents.map { it.toResponse() })
 }
+
+private const val MAX_PAGE_SIZE = 100
+
+// e.g. ?status=REPORTED&status=ASSIGNED; also accepts one comma-separated value
+private inline fun <reified E : Enum<E>> Parameters.enumSet(name: String): Set<E> =
+    getAll(name).orEmpty()
+        .flatMap { it.split(",") }
+        .filter { it.isNotBlank() }
+        .map { value ->
+            enumValues<E>().firstOrNull { it.name == value.trim() }
+                ?: throw BadRequestException("Unknown value '$value' for '$name'")
+        }
+        .toSet()
 
 private suspend fun RoutingContext.getIncidentsPaginated(incidentService: IncidentService) {
     val page: Int? by call.queryParameters
@@ -228,13 +264,25 @@ private suspend fun RoutingContext.getIncidentsPaginated(incidentService: Incide
     val currentPageSize = pageSize ?: 10
 
     // Validate parameters
-    if (currentPage <= 0 || currentPageSize <= 0) {
-        call.respond(HttpStatusCode.BadRequest, ApiError("Page and pageSize must be positive"))
+    if (currentPage <= 0 || currentPageSize <= 0 || currentPageSize > MAX_PAGE_SIZE) {
+        call.respond(HttpStatusCode.BadRequest, ApiError("Page must be positive and pageSize between 1 and $MAX_PAGE_SIZE"))
         return
     }
 
+    // Search and filters; an unknown enum value gives 400 Bad Request
+    val parameters = call.queryParameters
+    val filter = IncidentFilter(
+        search = parameters["search"],
+        searchCategories = parameters.enumSet("searchCategory"),
+        searchStatuses = parameters.enumSet("searchStatus"),
+        searchPriorities = parameters.enumSet("searchPriority"),
+        categories = parameters.enumSet("category"),
+        statuses = parameters.enumSet("status"),
+        priorities = parameters.enumSet("priority")
+    )
+
     // Get paginated incidents
-    val (incidents, totalCount) = incidentService.findAllPaginated(currentPage, currentPageSize)
+    val (incidents, totalCount) = incidentService.findPaginated(currentPage, currentPageSize, filter)
 
     // Map to response objects and wrap in PaginatedItemResponse
     val paginatedResponse = PaginatedItemResponse(

@@ -660,7 +660,7 @@ fun PhotoUploadCard(
                         ) {
                             Icon(
                                 imageVector = AddIcon,
-                                contentDescription = "Add",
+                                contentDescription = stringResource(R.string.cd_add_photo),
                                 tint = Color.White,
                                 modifier = Modifier.size(24.dp)
                             )
@@ -678,7 +678,7 @@ fun PhotoUploadCard(
                     Box(modifier = Modifier.size(120.dp)) {
                         AsyncImage(
                             model = photoUri,
-                            contentDescription = "Photo",
+                            contentDescription = stringResource(R.string.cd_photo),
                             modifier = Modifier
                                 .size(120.dp)
                                 .shadow(2.dp, RoundedCornerShape(12.dp))
@@ -699,7 +699,7 @@ fun PhotoUploadCard(
                         ) {
                             Icon(
                                 imageVector = CloseIcon,
-                                contentDescription = "Remove",
+                                contentDescription = stringResource(R.string.cd_remove_photo),
                                 tint = Color.White,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -944,7 +944,7 @@ fun PermissionDeniedDialog(onDismiss: () -> Unit) {
             ) {
                 Icon(
                     imageVector = WarningFilledIcon,
-                    contentDescription = "Warning",
+                    contentDescription = stringResource(R.string.cd_warning),
                     modifier = Modifier.size(64.dp),
                     tint = Color(0xFFF59E0B)
                 )
