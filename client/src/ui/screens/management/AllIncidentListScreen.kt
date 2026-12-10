@@ -49,6 +49,7 @@ import incident.shared.incidents.IncidentResponse
 import incident.shared.incidents.Priority
 import incident.shared.incidents.Status
 import incident.client.navigation.IncidentListKey
+import incident.client.navigation.StatisticsKey
 import incident.client.navigation.IncidentMapKey
 import incident.client.navigation.MyIncidentListKey
 import incident.client.navigation.UserManagementKey
@@ -67,6 +68,7 @@ fun AllIncidentListScreen(
     onNavigateToDetail: (Long) -> Unit,
     onNavigateToIncidentMap: () -> Unit,
     onNavigateToUserManagement: () -> Unit,
+    onNavigateToStatistics: () -> Unit,
     onNavigateToMyIncidentList: () -> Unit,
     viewModel: IncidentManagementViewModel = koinViewModel()
 ) {
@@ -109,6 +111,7 @@ fun AllIncidentListScreen(
                         IncidentMapKey -> onNavigateToIncidentMap()
                         UserManagementKey -> onNavigateToUserManagement()
                         MyIncidentListKey -> onNavigateToMyIncidentList()
+                        StatisticsKey -> onNavigateToStatistics()
                         else -> {}
                     }
                 }

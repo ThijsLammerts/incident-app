@@ -1,0 +1,65 @@
+package incident.client.viewmodel
+
+import incident.client.resources.*
+import androidx.lifecycle.viewModelScope
+import incident.client.data.api.SessionManager
+import incident.client.data.model.ApiResult
+import incident.client.data.repository.IncidentRepository
+import incident.client.util.UiText
+import incident.shared.incidents.IncidentResponse
+import incident.shared.users.Role
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class StatisticsUiState(
+    val userRole: Role? = null,
+    val unauthorizedState: Boolean = false,
+    val toastMessage: UiText? = null,
+    // every incident; the statistics are computed from all of them (see IncidentStatistics)
+    val allIncidents: List<IncidentResponse> = emptyList()
+)
+
+/**
+ * The statistics of the officials. Unlike the list and the map, which page and filter on the
+ * server, the figures need every incident, so this loads them all with GET /api/incidents.
+ */
+class StatisticsViewModel(
+    private val incidentRepository: IncidentRepository,
+    private val session: SessionManager
+) : BaseViewModel() {
+
+    private val _uiState = MutableStateFlow(StatisticsUiState())
+    val uiState: StateFlow<StatisticsUiState> = _uiState.asStateFlow()
+
+    private var loadJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            _uiState.update { it.copy(userRole = session.userRole()) }
+        }
+    }
+
+    // (Re)loads all incidents; a call while a load is still running is ignored
+    fun refreshIncidents() {
+        if (loadJob?.isActive == true) return
+        loadJob = viewModelScope.launch {
+            withLoading {
+                when (val result = incidentRepository.getAllIncidents()) {
+                    is ApiResult.Success -> _uiState.update { it.copy(allIncidents = result.data) }
+                    is ApiResult.Unauthorized -> _uiState.update { it.copy(unauthorizedState = true) }
+                    else -> _uiState.update {
+                        it.copy(toastMessage = UiText.failure(Res.string.incidents_load_failed, result))
+                    }
+                }
+            }
+        }
+    }
+
+    fun clearToastMessage() {
+        _uiState.update { it.copy(toastMessage = null) }
+    }
+}

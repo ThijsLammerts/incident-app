@@ -221,4 +221,21 @@
     <string name="cd_fullscreen_photo">Foto, schermvullend</string>
     <string name="cd_clear_search">Zoekopdracht wissen</string>
     <string name="cd_change_role">Rol wijzigen</string>
+    <!-- Statistics -->
+    <string name="stat_avg_resolution">Gem. afhandeltijd</string>
+    <string name="stat_by_category">Incidenten per categorie</string>
+    <string name="stat_by_priority">Incidenten per prioriteit</string>
+    <string name="stat_by_status">Incidenten per status</string>
+    <string name="stat_duration_days">%1$s dagen</string>
+    <string name="stat_duration_hours">%1$s uur</string>
+    <string name="stat_duration_minutes">%1$d min</string>
+    <string name="stat_duration_under_minute">&lt; 1 min</string>
+    <string name="stat_no_data">Er zijn nog geen incidenten, dus nog geen statistieken.</string>
+    <string name="stat_open">Open</string>
+    <string name="stat_overdue">Te laat</string>
+    <string name="stat_per_day">Meldingen per dag (laatste %1$d dagen)</string>
+    <string name="stat_per_day_hint">Tik op een staaf om het aantal van die dag te zien</string>
+    <string name="stat_per_day_selected">%1$s: %2$d meldingen</string>
+    <string name="stat_total">Totaal</string>
+    <string name="statistics">Statistieken</string>
 </resources>

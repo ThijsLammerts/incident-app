@@ -20,6 +20,7 @@ import incident.client.ui.screens.management.IncidentDetailScreen
 import incident.client.ui.screens.management.AllIncidentListScreen
 import incident.client.ui.screens.management.IncidentMapScreen
 import incident.client.ui.screens.management.UserManagementScreen
+import incident.client.ui.screens.management.StatisticsScreen
 import incident.client.ui.screens.incidents.ReportIncidentScreen
 
 // The saved back stack has to know every NavKey: Android finds them by reflection, desktop and web
@@ -37,6 +38,7 @@ private val navBackStackConfiguration = SavedStateConfiguration {
             subclass(UserManagementKey::class)
             subclass(UserProfileKey::class)
             subclass(IncidentDetailKey::class)
+            subclass(StatisticsKey::class)
         }
     }
 }
@@ -44,6 +46,13 @@ private val navBackStackConfiguration = SavedStateConfiguration {
 @Composable
 fun AppNavigation() {
     val backStack = rememberNavBackStack(navBackStackConfiguration, LoginKey)
+
+    // Switch to a bottom-navigation tab: only that tab stays on the back stack
+    fun switchToTab(tab: NavKey) {
+        backStack.removeAll { it::class != tab::class }
+        if (backStack.none { it::class == tab::class }) backStack.add(tab)
+    }
+    val navigateToStatistics: () -> Unit = { switchToTab(StatisticsKey) }
 
     NavDisplay(
         backStack = backStack,
@@ -73,6 +82,7 @@ fun AppNavigation() {
 
             entry<MyIncidentListKey> {
                 MyIncidentListScreen(
+                    onNavigateToStatistics = navigateToStatistics,
                     backStack = backStack,
                     onNavigateToDetail = { backStack.add(MyIncidentDetailKey) },
                     onNavigateToUserProfile = { userJson ->
@@ -130,6 +140,7 @@ fun AppNavigation() {
 
             entry<IncidentListKey> {
                 AllIncidentListScreen(
+                    onNavigateToStatistics = navigateToStatistics,
                     onNavigateToDetail = { incidentId: Long ->
                         backStack.add(IncidentDetailKey(incidentId))
                     },
@@ -156,6 +167,7 @@ fun AppNavigation() {
 
             entry<IncidentMapKey> {
                 IncidentMapScreen(
+                    onNavigateToStatistics = navigateToStatistics,
                     onNavigateToDetail = { incidentId : Long ->
                         backStack.add(IncidentDetailKey(incidentId))
                     },
@@ -180,8 +192,18 @@ fun AppNavigation() {
                 )
             }
 
+            entry<StatisticsKey> {
+                StatisticsScreen(
+                    onNavigateToIncidentList = { switchToTab(IncidentListKey) },
+                    onNavigateToIncidentMap = { switchToTab(IncidentMapKey) },
+                    onNavigateToUserManagement = { switchToTab(UserManagementKey) },
+                    onNavigateToMyIncidentList = { switchToTab(MyIncidentListKey) }
+                )
+            }
+
             entry<UserManagementKey> {
                 UserManagementScreen(
+                    onNavigateToStatistics = navigateToStatistics,
                     onNavigateToMyIncidentList = {
                         backStack.removeAll { it !is MyIncidentListKey }
                         if (backStack.none { it is MyIncidentListKey }) {

@@ -24,6 +24,7 @@ import incident.shared.incidents.Priority
 import incident.shared.users.Role
 import incident.shared.incidents.Status
 import incident.client.navigation.IncidentListKey
+import incident.client.navigation.StatisticsKey
 import incident.client.navigation.IncidentMapKey
 import incident.client.navigation.MyIncidentListKey
 import incident.client.navigation.UserManagementKey
@@ -41,6 +42,7 @@ fun IncidentMapScreen(
     onNavigateToMyIncidentList: () -> Unit,
     onNavigateToIncidentList: () -> Unit,
     onNavigateToUserManagement: () -> Unit,
+    onNavigateToStatistics: () -> Unit,
     viewModel: IncidentManagementViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -78,6 +80,7 @@ fun IncidentMapScreen(
         onIncidentClick = { onNavigateToDetail(it.id) },
         onNavigateToIncidentList = onNavigateToIncidentList,
         onNavigateToUserManagement = onNavigateToUserManagement,
+        onNavigateToStatistics = onNavigateToStatistics,
         onNavigateToMyIncidentList = onNavigateToMyIncidentList,
     )
 }
@@ -100,6 +103,7 @@ private fun IncidentMapContent(
     onIncidentClick: (IncidentResponse) -> Unit,
     onNavigateToIncidentList: () -> Unit,
     onNavigateToUserManagement: () -> Unit,
+    onNavigateToStatistics: () -> Unit,
     onNavigateToMyIncidentList: () -> Unit,
 ) {
     var showFilterDialog by rememberSaveable { mutableStateOf(false) }
@@ -116,6 +120,7 @@ private fun IncidentMapContent(
                         IncidentListKey -> onNavigateToIncidentList()
                         UserManagementKey -> onNavigateToUserManagement()
                         MyIncidentListKey -> onNavigateToMyIncidentList()
+                        StatisticsKey -> onNavigateToStatistics()
                         else -> {}
                     }
                 }

@@ -58,6 +58,7 @@ import androidx.navigation3.runtime.NavKey
 import incident.shared.users.Role
 import incident.shared.incidents.Status
 import incident.client.navigation.IncidentListKey
+import incident.client.navigation.StatisticsKey
 import incident.client.navigation.IncidentMapKey
 import incident.client.navigation.MyIncidentListKey
 import incident.client.navigation.UserManagementKey
@@ -88,6 +89,7 @@ fun MyIncidentListScreen(
     onNavigateToIncidentList: () -> Unit,
     onNavigateToIncidentMap: () -> Unit,
     onNavigateToUserManagement: () -> Unit,
+    onNavigateToStatistics: () -> Unit,
     onLogout: () -> Unit,
     viewModel: MyIncidentListViewModel = koinViewModel(),
     backStack: NavBackStack<NavKey>
@@ -140,6 +142,7 @@ fun MyIncidentListScreen(
                             IncidentListKey -> onNavigateToIncidentList()
                             IncidentMapKey -> onNavigateToIncidentMap()
                             UserManagementKey -> onNavigateToUserManagement()
+                            StatisticsKey -> onNavigateToStatistics()
                             else -> {}
                         }
                     }

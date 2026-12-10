@@ -63,6 +63,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import incident.shared.users.Role
 import incident.shared.users.UserResponse
 import incident.client.navigation.IncidentListKey
+import incident.client.navigation.StatisticsKey
 import incident.client.navigation.IncidentMapKey
 import incident.client.navigation.MyIncidentListKey
 import incident.client.navigation.UserManagementKey
@@ -81,6 +82,7 @@ fun UserManagementScreen(
     onNavigateToMyIncidentList: () -> Unit,
     onNavigateToIncidentList: () -> Unit,
     onNavigateToIncidentMap: () -> Unit,
+    onNavigateToStatistics: () -> Unit,
     viewModel: UserManagementViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -128,6 +130,7 @@ fun UserManagementScreen(
                         IncidentListKey -> onNavigateToIncidentList()
                         IncidentMapKey -> onNavigateToIncidentMap()
                         MyIncidentListKey -> onNavigateToMyIncidentList()
+                        StatisticsKey -> onNavigateToStatistics()
                         else -> {}
                     }
                 }

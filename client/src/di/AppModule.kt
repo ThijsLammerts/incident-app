@@ -27,6 +27,7 @@ import incident.client.viewmodel.MyIncidentDetailViewModel
 import incident.client.viewmodel.MyIncidentListViewModel
 import incident.client.viewmodel.RegisterViewModel
 import incident.client.viewmodel.ReportIncidentViewModel
+import incident.client.viewmodel.StatisticsViewModel
 import incident.client.viewmodel.UserManagementViewModel
 import incident.client.viewmodel.UserViewModel
 import io.ktor.client.plugins.contentnegotiation.*
@@ -87,6 +88,7 @@ val viewModelModule = module {
     viewModel { UserManagementViewModel(get(), get())}
     viewModel { IncidentManagementViewModel(get(), get(), displayName()) }
     viewModel { IncidentDetailViewModel(get(), get()) }
+    viewModel { StatisticsViewModel(get(), get()) }
 }
 
 // The name shown for a category, status or priority, e.g. "Verkeer"; searching uses it too

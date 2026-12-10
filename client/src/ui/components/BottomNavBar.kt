@@ -28,6 +28,8 @@ import incident.client.navigation.IncidentMapKey
 import incident.client.navigation.MyIncidentListKey
 import incident.client.navigation.UserManagementKey
 import incident.client.navigation.IncidentListKey
+import incident.client.navigation.StatisticsKey
+import incident.client.ui.icons.BarChartIcon
 import androidx.navigation3.runtime.NavKey
 import incident.shared.users.Role
 import incident.client.ui.icons.ListFilledIcon
@@ -55,6 +57,14 @@ sealed class BottomNavItem(
         titleResId = Res.string.map,
         unselectedIcon = MapIcon,
         selectedIcon = MapFilledIcon,
+        requiredRoles = setOf(Role.OFFICIAL, Role.ADMIN)
+    )
+
+    data object Statistics : BottomNavItem(
+        key = StatisticsKey,
+        titleResId = Res.string.statistics,
+        unselectedIcon = BarChartIcon,
+        selectedIcon = BarChartIcon,
         requiredRoles = setOf(Role.OFFICIAL, Role.ADMIN)
     )
 
@@ -88,6 +98,7 @@ fun BottomNavBar(
     val navItems = listOf(
         BottomNavItem.List,
         BottomNavItem.Map,
+        BottomNavItem.Statistics,
         BottomNavItem.Users,
         BottomNavItem.Profile
     ).filter { userRole in it.requiredRoles }
