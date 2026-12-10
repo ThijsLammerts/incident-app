@@ -1,11 +1,14 @@
 package incident.client.di
 
+import incident.client.data.api.AiApi
 import incident.client.data.api.AuthApi
 import incident.client.data.api.IncidentApi
 import incident.client.data.api.ServerConfig
 import incident.client.data.api.SessionManager
 import incident.client.data.api.UserApi
 import incident.client.data.api.VehicleApi
+import incident.client.data.repository.AiRepository
+import incident.client.data.repository.DefaultAiRepository
 import incident.client.data.repository.AuthRepository
 import incident.client.data.repository.DefaultAuthRepository
 import incident.client.data.repository.DefaultIncidentRepository
@@ -72,10 +75,12 @@ val dataModule = module {
     single { UserApi(get(), get(), get()) }
     single { IncidentApi(get(), get(), get()) }
     single { VehicleApi(get(), get(), get()) }
+    single { AiApi(get(), get(), get()) }
     singleOf(::DefaultAuthRepository) { bind<AuthRepository>() }
     singleOf(::DefaultUserRepository) { bind<UserRepository>() }
     singleOf(::DefaultIncidentRepository) { bind<IncidentRepository>() }
     singleOf(::DefaultVehicleRepository) { bind<VehicleRepository>() }
+    singleOf(::DefaultAiRepository) { bind<AiRepository>() }
 }
 
 val viewModelModule = module {
@@ -87,8 +92,8 @@ val viewModelModule = module {
     viewModel { UserViewModel(get()) }
     viewModel { UserManagementViewModel(get(), get())}
     viewModel { IncidentManagementViewModel(get(), get(), displayName()) }
-    viewModel { IncidentDetailViewModel(get(), get()) }
-    viewModel { StatisticsViewModel(get(), get()) }
+    viewModel { IncidentDetailViewModel(get(), get(), get()) }
+    viewModel { StatisticsViewModel(get(), get(), get()) }
 }
 
 // The name shown for a category, status or priority, e.g. "Verkeer"; searching uses it too

@@ -8,7 +8,11 @@ import incident.shared.auth.*
 import incident.shared.core.*
 import incident.shared.incidents.*
 import incident.shared.users.*
+import incident.client.data.repository.AiRepository
 import incident.client.data.repository.IncidentRepository
+import incident.client.util.currentLanguage
+import incident.shared.ai.SimilarIncidentResponse
+import kotlinx.coroutines.flow.update
 import incident.client.data.api.SessionManager
 import incident.client.util.UiText
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,12 +26,22 @@ data class IncidentDetailUiState(
     // sent along with the incident; null for an anonymous report
     val reportedUser: ReporterResponse? = null,
     val unauthorizedState: Boolean = false,
-    val toastMessage: UiText? = null
+    val toastMessage: UiText? = null,
+    // incidents about the same problem, found by the AI assistant (officials and admins only)
+    val similarIncidents: SimilarIncidentsState = SimilarIncidentsState.Idle
 )
+
+sealed interface SimilarIncidentsState {
+    data object Idle : SimilarIncidentsState
+    data object Loading : SimilarIncidentsState
+    data class Loaded(val incidents: List<SimilarIncidentResponse>) : SimilarIncidentsState
+    data class Failed(val message: UiText) : SimilarIncidentsState
+}
 
 class IncidentDetailViewModel(
     private val incidentRepository: IncidentRepository,
-    private val session: SessionManager
+    private val session: SessionManager,
+    private val aiRepository: AiRepository
 ) : BaseViewModel() {
 
     private val _uiState = MutableStateFlow(IncidentDetailUiState())
@@ -68,6 +82,7 @@ class IncidentDetailViewModel(
                             currentIncident = incident,
                             reportedUser = incident.reporter.takeUnless { incident.isAnonymous }
                         )
+                        loadSimilarIncidents(incident.id)
                     }
                     else -> handleFailure(Res.string.incident_load_failed, result)
                 }
@@ -75,8 +90,29 @@ class IncidentDetailViewModel(
         }
     }
 
+    // Asks the server (Claude) for incidents about the same problem; runs on its own, so the
+    // incident is shown right away and the similar ones appear when they are known
+    private fun loadSimilarIncidents(incidentId: Long) {
+        viewModelScope.launch {
+            val role = session.userRole()
+            if (role != Role.OFFICIAL && role != Role.ADMIN) return@launch
+            // a reload after a change (status, priority) keeps the current list visible meanwhile
+            _uiState.update {
+                if (it.similarIncidents is SimilarIncidentsState.Loaded) it
+                else it.copy(similarIncidents = SimilarIncidentsState.Loading)
+            }
+            val state = when (val result = aiRepository.getSimilarIncidents(incidentId, currentLanguage())) {
+                is ApiResult.Success -> SimilarIncidentsState.Loaded(result.data.similar)
+                is ApiResult.HttpError if result.code == 503 ->
+                    SimilarIncidentsState.Failed(UiText.of(Res.string.ai_unavailable))
+                else -> SimilarIncidentsState.Failed(UiText.failure(Res.string.similar_incidents_failed, result))
+            }
+            _uiState.update { it.copy(similarIncidents = state) }
+        }
+    }
+
     fun clearCurrentIncident() {
-        _uiState.value = _uiState.value.copy(currentIncident = null)
+        _uiState.value = _uiState.value.copy(currentIncident = null, similarIncidents = SimilarIncidentsState.Idle)
         clearReportedUser()
     }
 

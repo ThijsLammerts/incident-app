@@ -1,6 +1,7 @@
 package incident.client.util
 
 import incident.shared.incidents.Category
+import incident.shared.incidents.IncidentStatistics
 import incident.shared.incidents.IncidentResponse
 import incident.shared.incidents.Priority
 import incident.shared.incidents.Status

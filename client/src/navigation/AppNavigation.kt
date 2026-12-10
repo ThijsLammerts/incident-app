@@ -236,6 +236,7 @@ fun AppNavigation() {
                 IncidentDetailScreen(
                     incidentId = it.incidentId,
                     onNavigateBack = { backStack.removeLastOrNull() },
+                    onNavigateToIncident = { incidentId -> backStack.add(IncidentDetailKey(incidentId)) },
                     onNavigateToMyIncidentList = {
                         backStack.removeAll { true }
                         backStack.add(MyIncidentListKey)

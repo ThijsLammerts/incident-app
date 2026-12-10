@@ -20,7 +20,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -68,8 +71,9 @@ import incident.client.ui.components.LoadingOverlay
 import incident.client.ui.icons.WarningFilledIcon
 import incident.client.ui.theme.ErrorColor
 import incident.client.util.IncidentDisplayHelper
-import incident.client.util.IncidentStatistics
+import incident.shared.incidents.IncidentStatistics
 import incident.client.viewmodel.StatisticsViewModel
+import incident.client.viewmodel.AnalysisState
 import incident.client.ui.components.LocalToaster
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -159,7 +163,9 @@ fun StatisticsScreen(
         ) {
             StatisticsContent(
                 statistics = statistics,
-                showEmptyState = !isLoading && uiState.allIncidents.isEmpty()
+                showEmptyState = !isLoading && uiState.allIncidents.isEmpty(),
+                analysis = uiState.analysis,
+                onAnalyse = viewModel::analyse
             )
             LoadingOverlay(isLoading = isLoading)
         }
@@ -173,7 +179,9 @@ fun StatisticsScreen(
 @Composable
 private fun StatisticsContent(
     statistics: IncidentStatistics,
-    showEmptyState: Boolean
+    showEmptyState: Boolean,
+    analysis: AnalysisState,
+    onAnalyse: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -199,6 +207,8 @@ private fun StatisticsContent(
         }
 
         KpiGrid(statistics)
+
+        AnalysisCard(state = analysis, onAnalyse = onAnalyse)
 
         ChartCard(title = stringResource(Res.string.stat_by_status)) {
             StatusSplit(
@@ -587,3 +597,63 @@ private fun formatDuration(duration: Duration?): String {
     }
 }
 
+
+/**
+ * The analysis of the figures by the AI assistant (Claude, via the server). Only made when the
+ * official asks for it, because the figures are sent to an external service.
+ */
+@Composable
+private fun AnalysisCard(state: AnalysisState, onAnalyse: () -> Unit) {
+    ChartCard(title = stringResource(Res.string.analysis_title)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            when (state) {
+                AnalysisState.Idle -> {
+                    Text(
+                        text = stringResource(Res.string.analysis_intro),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Button(onClick = onAnalyse) { Text(stringResource(Res.string.analysis_button)) }
+                }
+
+                AnalysisState.Loading -> Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Text(
+                        text = stringResource(Res.string.analysis_loading),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                is AnalysisState.Done -> {
+                    Text(
+                        text = state.response.analysis,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    val time = state.response.generatedAt.let {
+                        "${it.hour.toString().padStart(2, '0')}:${it.minute.toString().padStart(2, '0')}"
+                    }
+                    Text(
+                        text = stringResource(Res.string.analysis_ai_note, time),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    TextButton(onClick = onAnalyse) { Text(stringResource(Res.string.analysis_again)) }
+                }
+
+                is AnalysisState.Failed -> {
+                    Text(
+                        text = state.message.asString(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    TextButton(onClick = onAnalyse) { Text(stringResource(Res.string.analysis_again)) }
+                }
+            }
+        }
+    }
+}

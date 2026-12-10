@@ -10,6 +10,8 @@ import incident.server.users.UserService
 import incident.server.users.seedDemoData
 import incident.server.users.usersModule
 import incident.server.vehicles.VEHICLES_RATE_LIMIT
+import incident.server.ai.AI_RATE_LIMIT
+import incident.server.ai.aiModule
 import incident.server.vehicles.vehiclesModule
 import io.ktor.serialization.kotlinx.json.*
 import io.ktor.server.application.*
@@ -139,6 +141,11 @@ fun Application.module(dependencies: Dependencies) {
             rateLimiter(limit = 30, refillPeriod = 1.minutes)
             requestKey { call -> call.request.origin.remoteAddress }
         }
+        // every AI call can cost a Claude request (the answers are cached, so repeats are cheap)
+        register(AI_RATE_LIMIT) {
+            rateLimiter(limit = 20, refillPeriod = 1.minutes)
+            requestKey { call -> call.request.origin.remoteAddress }
+        }
     }
 
     // CORS: the web client (Kotlin/Wasm) is served from another origin (the dev server or any static host)
@@ -166,6 +173,7 @@ fun Application.module(dependencies: Dependencies) {
     incidentsModule(dependencies.incidentService, dependencies.userService, dependencies.roleAuth)
     usersModule(dependencies.userService, dependencies.incidentService, dependencies.roleAuth)
     vehiclesModule(dependencies.vehicleRegistry)
+    aiModule(dependencies.similarIncidentFinder, dependencies.statisticsAnalyst, dependencies.roleAuth)
 
     routing {
         get("/") {

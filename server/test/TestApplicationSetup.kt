@@ -1,5 +1,6 @@
 package incident.server
 
+import incident.server.ai.FakeAiAssistant
 import incident.server.auth.JwtConfig
 import incident.server.incidents.FakeIncidentRepository
 import incident.server.users.FakeUserRepository
@@ -28,8 +29,9 @@ fun testDependencies(
     jwtConfig: JwtConfig = testJwtConfig,
     userRepository: FakeUserRepository = runBlocking { FakeUserRepository.withDemoData() },
     incidentRepository: FakeIncidentRepository = runBlocking { FakeIncidentRepository.withDemoData(userRepository) },
-    vehicleRegistry: FakeVehicleRegistry = FakeVehicleRegistry(listOf(testVehicle))
-): Dependencies = dependencies(jwtConfig, userRepository, incidentRepository, vehicleRegistry)
+    vehicleRegistry: FakeVehicleRegistry = FakeVehicleRegistry(listOf(testVehicle)),
+    aiAssistant: FakeAiAssistant = FakeAiAssistant()
+): Dependencies = dependencies(jwtConfig, userRepository, incidentRepository, vehicleRegistry, aiAssistant)
 
 /**
  * The one vehicle known to the [FakeVehicleRegistry] of [testDependencies].

@@ -1,0 +1,155 @@
+package incident.client
+
+import incident.client.data.model.ApiResult
+import incident.client.data.model.ImageUploadResponse
+import incident.client.data.model.IncidentQuery
+import incident.client.data.model.PhotoData
+import incident.client.data.repository.AiRepository
+import incident.client.data.repository.IncidentRepository
+import incident.client.resources.Res
+import incident.client.resources.ai_unavailable
+import incident.client.util.UiText
+import incident.client.viewmodel.AnalysisState
+import incident.client.viewmodel.IncidentDetailViewModel
+import incident.client.viewmodel.SimilarIncidentsState
+import incident.client.viewmodel.StatisticsViewModel
+import incident.shared.ai.SimilarIncidentResponse
+import incident.shared.ai.SimilarIncidentsResponse
+import incident.shared.ai.StatisticsAnalysisResponse
+import incident.shared.core.PaginatedItemResponse
+import incident.shared.incidents.*
+import incident.shared.users.Role
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDateTime
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class AiViewModelTest {
+
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private val similar = SimilarIncidentResponse(
+        id = 2, category = Category.COMMUNAL, status = Status.REPORTED, description = "Lantaarnpaal brandt niet",
+        createdAt = date, distanceMeters = 180, reason = "Dezelfde lantaarnpaal"
+    )
+
+    private fun detailViewModel(role: Role, ai: FakeAiRepository) = IncidentDetailViewModel(
+        SingleIncidentRepository(),
+        sessionManager(InMemoryTokenStore(tokenWithRole(role))),
+        ai
+    )
+
+    @Test
+    fun `an official sees the similar incidents after the incident is loaded`() = runTest {
+        val ai = FakeAiRepository(similar = ApiResult.Success(SimilarIncidentsResponse(1, listOf(similar))))
+        val viewModel = detailViewModel(Role.OFFICIAL, ai)
+
+        viewModel.getIncidentById(1)
+        advanceUntilIdle()
+
+        assertEquals(SimilarIncidentsState.Loaded(listOf(similar)), viewModel.uiState.value.similarIncidents)
+        assertEquals(listOf(1L), ai.similarRequests)
+    }
+
+    @Test
+    fun `a citizen gets no AI request`() = runTest {
+        val ai = FakeAiRepository(similar = ApiResult.Success(SimilarIncidentsResponse(1, listOf(similar))))
+        val viewModel = detailViewModel(Role.USER, ai)
+
+        viewModel.getIncidentById(1)
+        advanceUntilIdle()
+
+        assertEquals(SimilarIncidentsState.Idle, viewModel.uiState.value.similarIncidents)
+        assertTrue(ai.similarRequests.isEmpty())
+    }
+
+    @Test
+    fun `an unavailable AI assistant is reported in the card`() = runTest {
+        val ai = FakeAiRepository(similar = ApiResult.HttpError(503, "Service Unavailable"))
+        val viewModel = detailViewModel(Role.ADMIN, ai)
+
+        viewModel.getIncidentById(1)
+        advanceUntilIdle()
+
+        assertEquals(
+            SimilarIncidentsState.Failed(UiText.of(Res.string.ai_unavailable)),
+            viewModel.uiState.value.similarIncidents
+        )
+    }
+
+    @Test
+    fun `the statistics analysis is made on request`() = runTest {
+        val response = StatisticsAnalysisResponse("Er zijn veel open meldingen.", date)
+        val ai = FakeAiRepository(analysis = ApiResult.Success(response))
+        val viewModel = StatisticsViewModel(
+            SingleIncidentRepository(),
+            sessionManager(InMemoryTokenStore(tokenWithRole(Role.OFFICIAL))),
+            ai
+        )
+        advanceUntilIdle()
+        assertEquals(AnalysisState.Idle, viewModel.uiState.value.analysis)
+        assertEquals(0, ai.analysisRequests)
+
+        viewModel.analyse()
+        advanceUntilIdle()
+
+        assertEquals(AnalysisState.Done(response), viewModel.uiState.value.analysis)
+        assertEquals(1, ai.analysisRequests)
+    }
+}
+
+private val date = LocalDateTime(2026, 12, 1, 12, 0)
+
+private class FakeAiRepository(
+    var similar: ApiResult<SimilarIncidentsResponse> = ApiResult.Unauthorized,
+    var analysis: ApiResult<StatisticsAnalysisResponse> = ApiResult.Unauthorized
+) : AiRepository {
+    val similarRequests = mutableListOf<Long>()
+    var analysisRequests = 0
+
+    override suspend fun getSimilarIncidents(incidentId: Long, language: String): ApiResult<SimilarIncidentsResponse> {
+        similarRequests += incidentId
+        return similar
+    }
+
+    override suspend fun analyseStatistics(language: String): ApiResult<StatisticsAnalysisResponse> {
+        analysisRequests++
+        return analysis
+    }
+}
+
+// Knows one incident (any id); the rest is not used by the tested ViewModels
+private class SingleIncidentRepository : IncidentRepository {
+    override suspend fun getIncidentById(incidentId: Long): ApiResult<IncidentResponse> = ApiResult.Success(
+        IncidentResponse(
+            reportedBy = null, category = Category.COMMUNAL, description = "Kapotte lantaarnpaal", latitude = 52.37,
+            longitude = 4.89, images = emptyList(), priority = Priority.LOW, status = Status.REPORTED, createdAt = date,
+            updatedAt = date, completedAt = null, dueAt = date, isAnonymous = true, id = incidentId
+        )
+    )
+
+    override suspend fun getAllIncidents(): ApiResult<List<IncidentResponse>> = ApiResult.Success(emptyList())
+    override suspend fun getMyIncidents(): ApiResult<List<IncidentResponse>> = TODO()
+    override suspend fun getPaginatedIncidents(page: Int, pageSize: Int, query: IncidentQuery): ApiResult<PaginatedItemResponse<IncidentResponse>> = TODO()
+    override suspend fun deleteIncident(incidentId: Long): ApiResult<Unit> = TODO()
+    override suspend fun createIncident(createIncidentRequest: CreateIncidentRequest): ApiResult<IncidentResponse> = TODO()
+    override suspend fun updateIncident(incidentId: Long, updateRequest: UpdateIncidentRequest): ApiResult<IncidentResponse> = TODO()
+    override suspend fun changeIncidentPriority(incidentId: Long, priority: Priority): ApiResult<IncidentResponse> = TODO()
+    override suspend fun changeIncidentStatus(incidentId: Long, status: Status): ApiResult<IncidentResponse> = TODO()
+    override suspend fun uploadImageToIncident(incidentId: Long, photo: PhotoData, description: String): ApiResult<ImageUploadResponse> = TODO()
+    override suspend fun uploadMultipleImagesToIncident(incidentId: Long, photos: List<PhotoData>, description: String): ApiResult<List<ImageUploadResponse>> = TODO()
+}
