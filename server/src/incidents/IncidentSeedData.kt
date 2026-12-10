@@ -152,3 +152,77 @@ suspend fun IncidentRepository<Long>.seedDemoData(userRepository: UserRepository
     val idsByUsername = userRepository.findAll().associate { it.username to it.id }
     return seedDemoData(demoIncidents { username -> idsByUsername[username] })
 }
+
+/**
+ * Demo cases for the "similar incidents" feature (development only): each one is about the same
+ * problem as an incident of [demoIncidents], so the AI assistant has something to find.
+ * - three reports a few dozen meters from an existing report about the same problem;
+ * - two reports about the same car (same license plate) about 1.5 km apart: found through the
+ *   license plate, not through the distance.
+ * Nearby reports about other problems (already in [demoIncidents]) show that only real matches count.
+ */
+fun demoSimilarityCases(userIdOf: (username: String) -> Long?): List<Incident> = listOf(
+    // same problem as "Op deze hoek zijn 2 lantaarnpalen kapot", about 60 m away
+    Incident(
+        userIdOf("Kees"),
+        Category.COMMUNAL,
+        "Twee straatlantaarns bij de kruising doen het al dagen niet; 's avonds is het daar aardedonker",
+        51.59105,
+        4.81200,
+        Priority.NORMAL
+    ),
+    // same problem as "Hier is een zinkgat ontstaan...", about 70 m away
+    Incident(
+        null /*anonymous*/,
+        Category.TRAFFIC,
+        "De weg is verzakt, er zit een diep gat in het asfalt; auto's rijden er bijna in",
+        51.58640,
+        4.80920,
+        Priority.HIGH
+    ),
+    // same problem as "Illegale dumping: meerdere vuilniszakken in de struiken", about 50 m away
+    Incident(
+        userIdOf("Bram"),
+        Category.ENVIRONMENT,
+        "Weer vuilniszakken en nu ook een oude matras gedumpt in de struiken naast het fietspad",
+        51.59490,
+        4.79260,
+        Priority.NORMAL
+    ),
+    // the same car twice, about 1.5 km apart (fictitious license plate)
+    Incident(
+        userIdOf("Lotte"),
+        Category.CAR_NUISANCE,
+        "Auto staat al drie weken op dezelfde parkeerplek, met twee lekke banden en vol bladeren",
+        51.58300,
+        4.78100,
+        Priority.LOW,
+        licensePlate = "ZZ01ZZ"
+    ),
+    Incident(
+        userIdOf("Fatima"),
+        Category.CAR_NUISANCE,
+        "Dezelfde verwaarloosde auto staat nu half op de stoep voor de inrit van de garage",
+        51.59650,
+        4.78350,
+        Priority.NORMAL,
+        licensePlate = "ZZ01ZZ"
+    )
+)
+
+/**
+ * Adds the [incidents] that are missing, compared by description: unlike [seedDemoData] this also
+ * works on a database that already has incidents, and a deleted demo case comes back on the next
+ * start. Used for [demoSimilarityCases] in development mode.
+ */
+suspend fun IncidentRepository<Long>.ensureDemoIncidents(incidents: List<Incident>): List<Incident> {
+    val existing = findAll().map { it.description }.toSet()
+    val missing = incidents.filter { it.description !in existing }
+    return if (missing.isEmpty()) emptyList() else saveAll(missing)
+}
+
+/** [ensureDemoIncidents] with the [demoSimilarityCases], reporters resolved from [userRepository]. */
+suspend fun IncidentRepository<Long>.ensureDemoSimilarityCases(userRepository: UserRepository<Long>): List<Incident> {
+    val idsByUsername = userRepository.findAll().associate { it.username to it.id }
+    return ensureDemoIncidents(demoSimilarityCases { username -> idsByUsername[username] })
+}
