@@ -64,7 +64,7 @@ val networkModule = module {
 }
 
 val dataModule = module {
-    single<TokenStore> { TokenPreferences(get(USER_PREFS)) }
+    single<TokenStore> { TokenPreferences(get(USER_PREFS), get()) }
     singleOf(::SessionManager)
     single { IncidentDataStore(get(INCIDENT_DATA)) }
     single { DisplayNames() }

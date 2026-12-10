@@ -47,6 +47,7 @@ private class JavaPreferencesBackend(nodeName: String) : KeyValueBackend {
 actual val platformModule = module {
     single<KeyValueStore>(USER_PREFS) { ObservableKeyValueStore(JavaPreferencesBackend("user_prefs")) }
     single<KeyValueStore>(INCIDENT_DATA) { ObservableKeyValueStore(JavaPreferencesBackend("incident_data")) }
+    single<TokenCipher> { PlainTokenCipher }
     single<PhotoStorage> { FilePhotoStorage }
 }
 

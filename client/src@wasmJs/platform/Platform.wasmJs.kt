@@ -52,6 +52,7 @@ private class LocalStorageBackend(storeName: String) : KeyValueBackend {
 actual val platformModule = module {
     single<KeyValueStore>(USER_PREFS) { ObservableKeyValueStore(LocalStorageBackend("user_prefs")) }
     single<KeyValueStore>(INCIDENT_DATA) { ObservableKeyValueStore(LocalStorageBackend("incident_data")) }
+    single<TokenCipher> { PlainTokenCipher }
     single<PhotoStorage> { BrowserPhotoStorage }
 }
 

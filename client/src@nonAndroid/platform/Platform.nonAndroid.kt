@@ -41,3 +41,13 @@ internal class ObservableKeyValueStore(private val backend: KeyValueBackend) : K
 /** Desktop and web follow the OS/browser language and have no settings screen to open. */
 @Composable
 actual fun rememberOpenLanguageSettings(): (() -> Unit)? = null
+
+/**
+ * Desktop and web have no app-private, hardware-backed key store like the Android Keystore, so the
+ * tokens are stored as they are (in the user's Java preferences or the browser's localStorage, which
+ * only this user or this site can read). Swap this for an OS keychain integration if that is required.
+ */
+internal object PlainTokenCipher : TokenCipher {
+    override fun encrypt(plainText: String): String = plainText
+    override fun decrypt(encoded: String): String = encoded
+}

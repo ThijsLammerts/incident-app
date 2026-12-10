@@ -35,10 +35,16 @@ actual val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 actual fun createHttpClient(config: HttpClientConfig<*>.() -> Unit): HttpClient = HttpClient(CIO, config)
 
 internal actual fun platformLog(level: String, tag: String, message: String, throwable: Throwable?) {
-    when (level) {
-        "E" -> Log.e(tag, message, throwable)
-        "W" -> Log.w(tag, message, throwable)
-        else -> Log.i(tag, message, throwable)
+    try {
+        when (level) {
+            "E" -> Log.e(tag, message, throwable)
+            "W" -> Log.w(tag, message, throwable)
+            else -> Log.i(tag, message, throwable)
+        }
+    } catch (e: RuntimeException) {
+        // Unit tests run on a plain JVM, where android.util.Log only throws "not mocked"
+        System.err.println("$level/$tag: $message")
+        throwable?.printStackTrace()
     }
 }
 
@@ -51,6 +57,7 @@ private val Context.incidentDataStore by preferencesDataStore("incident_data")
 actual val platformModule = module {
     single<KeyValueStore>(USER_PREFS) { DataStoreKeyValueStore(androidContext().userPrefsDataStore) }
     single<KeyValueStore>(INCIDENT_DATA) { DataStoreKeyValueStore(androidContext().incidentDataStore) }
+    single<TokenCipher> { KeystoreTokenCipher }
     single<PhotoStorage> { AndroidPhotoStorage(androidContext()) }
 }
 

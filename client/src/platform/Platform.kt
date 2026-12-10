@@ -15,6 +15,7 @@ import org.koin.core.module.Module
  * |----------------|-----------------------------|----------------------------|--------------------------|
  * | HTTP engine    | CIO                         | CIO                        | browser fetch (Js)       |
  * | key-value data | DataStore Preferences       | java.util.prefs            | localStorage             |
+ * | token cipher   | Android Keystore AES/GCM    | none (plain text)          | none (plain text)        |
  * | photos         | camera + photo picker       | file dialog                | <input type="file">      |
  * | map            | MapLibre (vector tiles)     | OpenStreetMap raster tiles | OpenStreetMap raster tiles |
  */
@@ -30,9 +31,17 @@ internal expect fun platformLog(level: String, tag: String, message: String, thr
 
 /**
  * Koin module with the platform implementations of [KeyValueStore] (qualified with
- * [incident.client.di.USER_PREFS] and [incident.client.di.INCIDENT_DATA]) and [PhotoStorage].
+ * [incident.client.di.USER_PREFS] and [incident.client.di.INCIDENT_DATA]), [TokenCipher] and [PhotoStorage].
  */
 expect val platformModule: Module
+
+/** Encrypts the tokens before they are written to a [KeyValueStore] (Android Keystore on Android). */
+interface TokenCipher {
+    fun encrypt(plainText: String): String
+
+    /** Throws when [encoded] cannot be decrypted (tampered, malformed or the key is gone). */
+    fun decrypt(encoded: String): String
+}
 
 /** Persistent string key-value storage (one instance per named store). */
 interface KeyValueStore {
