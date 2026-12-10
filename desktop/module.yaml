@@ -1,0 +1,13 @@
+# Desktop app (Windows/macOS/Linux) running the shared Compose UI in ../client.
+product: jvm/app
+
+dependencies:
+  - ../client
+  - $compose.desktop.currentOs
+  - $libs.kotlinx.coroutines.swing
+
+settings:
+  compose:
+    enabled: true
+  jvm:
+    mainClass: incident.desktop.MainKt

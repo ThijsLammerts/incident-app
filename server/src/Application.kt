@@ -18,6 +18,9 @@ import io.ktor.server.engine.*
 import io.ktor.server.netty.*
 import io.ktor.server.plugins.autohead.*
 import io.ktor.server.plugins.calllogging.*
+import io.ktor.server.plugins.cors.routing.*
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.server.plugins.origin
 import io.ktor.server.plugins.contentnegotiation.*
 import io.ktor.server.plugins.ratelimit.*
@@ -136,6 +139,19 @@ fun Application.module(dependencies: Dependencies) {
             rateLimiter(limit = 30, refillPeriod = 1.minutes)
             requestKey { call -> call.request.origin.remoteAddress }
         }
+    }
+
+    // CORS: the web client (Kotlin/Wasm) is served from another origin (the dev server or any static host)
+    // and calls this API from the browser, including the private photos with an Authorization header.
+    // Development setting: every origin is allowed. Restrict it with
+    // allowHost("incidents.example.com", schemes = listOf("https")) in production.
+    install(CORS) {
+        anyHost()
+        allowHeader(HttpHeaders.Authorization)
+        allowHeader(HttpHeaders.ContentType)
+        allowMethod(HttpMethod.Put)
+        allowMethod(HttpMethod.Patch)
+        allowMethod(HttpMethod.Delete)
     }
 
     install(ContentNegotiation) {

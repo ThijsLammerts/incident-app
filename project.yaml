@@ -1,6 +1,9 @@
 # Kotlin Toolchain project: ktor-android-incident-demo
 modules:
   - android
+  - client
   - dashboard
+  - desktop
   - server
   - shared
+  - web
