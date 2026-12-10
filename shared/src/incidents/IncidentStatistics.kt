@@ -1,9 +1,5 @@
-package incident.client.util
+package incident.shared.incidents
 
-import incident.shared.incidents.Category
-import incident.shared.incidents.IncidentResponse
-import incident.shared.incidents.Priority
-import incident.shared.incidents.Status
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -14,7 +10,8 @@ import kotlin.time.Duration
 
 /**
  * Aggregated figures for the statistics screen (OFFICIAL / ADMIN).
- * Pure data: computed from the incident list, no Android dependencies, so it is unit-testable.
+ * Pure data computed from the incident list, so it is unit-testable; shared by the app (statistics
+ * screen) and the server (input for the AI analysis).
  */
 data class IncidentStatistics(
     /** Number of incidents in the input list. */

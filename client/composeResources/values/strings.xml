@@ -237,4 +237,19 @@
     <string name="stat_per_day_selected">%1$s: %2$d reports</string>
     <string name="stat_total">Total</string>
     <string name="statistics">Statistics</string>
+    <!-- AI assistant -->
+    <string name="ai_unavailable">The AI assistant is not available right now.</string>
+    <string name="similar_incidents_title">SIMILAR INCIDENTS</string>
+    <string name="similar_incidents_searching">Looking for incidents about the same problem…</string>
+    <string name="similar_incidents_none">No incidents about the same problem were found nearby.</string>
+    <string name="similar_incidents_failed">Similar incidents could not be loaded.</string>
+    <string name="similar_incidents_ai_note">Suggested by an AI assistant. Check whether they really are about the same problem.</string>
+    <string name="similar_incident_meta">%1$s away · reported %2$s</string>
+    <string name="analysis_title">AI analysis</string>
+    <string name="analysis_intro">Have an AI assistant analyse these figures: trends, what stands out and points for attention. The figures are sent to an external service (Anthropic).</string>
+    <string name="analysis_button">Analyse with AI</string>
+    <string name="analysis_loading">Writing the analysis…</string>
+    <string name="analysis_ai_note">Written by an AI assistant at %1$s, based on the figures above. Check the conclusions before you act on them.</string>
+    <string name="analysis_again">Analyse again</string>
+    <string name="analysis_failed">The analysis could not be made.</string>
 </resources>

@@ -80,6 +80,7 @@ This project uses the official Kotlin Toolchain wrapper (no Gradle installation 
 | `LICENSE_PLATE_RETENTION_DAYS` | `30` | License plates (personal data) are removed this many days after an incident was resolved |
 | `DATABASE_URL` | `jdbc:h2:file:./data/incidents;AUTO_SERVER=TRUE` | JDBC url; H2 and PostgreSQL are supported, e.g. `jdbc:postgresql://localhost:5432/incidents` |
 | `DATABASE_USER` / `DATABASE_PASSWORD` | empty | Credentials of the database |
+| `ANTHROPIC_API_KEY` | not set | Key for the Claude API (AI features below); without it those endpoints answer `503` and the rest works as usual |
 
 By default the server stores its data in `data/incidents.mv.db` (H2). The schema is managed by Flyway, with migrations per database: every schema change is a new `V<n>__description.sql` in both `server/resources/db/migration/h2` and `.../postgresql`, together with the change of the Exposed table. The PostgreSQL tests only run when `POSTGRES_TEST_URL` (and `POSTGRES_TEST_USER`/`POSTGRES_TEST_PASSWORD`) point to an empty test database; otherwise they are skipped. Delete the `data/` folder to start again with only the demo data.
 
@@ -89,7 +90,14 @@ By default the server stores its data in `data/incidents.mv.db` (H2). The schema
 
 **Incident photos** are private: `GET /api/incidents/{id}/images/{file}` only serves them to the reporter and to officials (the app adds the token to image requests too). Photos can be added by the reporter, an official, or within 15 minutes after an anonymous report. Uploaded files that no incident refers to are removed periodically.
 
-**Rate limits** per IP address: login and refresh 10/min, vehicle lookups 30/min, new reports 10/min, photo uploads 30/min.
+**Rate limits** per IP address: login and refresh 10/min, vehicle lookups 30/min, new reports 10/min, photo uploads 30/min. AI endpoints 20/min.
+
+**AI features** (officials and admins), with Claude Opus 5.5 through the official Anthropic Java SDK (`server/src/ai`); the apps never call Claude themselves:
+
+- `GET /api/incidents/{id}/similar?language=nl` - incidents about the same problem. The server selects candidates (within 1 km or with the same license plate, reported within 180 days, the nearest 25) and Claude decides which are about the same problem and why. Shown automatically on the incident detail screen.
+- `POST /api/statistics/analysis` - Claude writes an analysis of the current statistics (the same figures as the statistics screen). Started with a button on the statistics screen.
+
+Sent to Claude: category, status, description, report date, distance and license plate of the incidents; never the reporter (name, e-mail), photos or exact coordinates. For the analysis only aggregate figures. Answers are cached on the server until the incident, its candidates or the figures change. A refused request falls back to another model server-side (`fallbacks: "default"`).
 
 ---
 

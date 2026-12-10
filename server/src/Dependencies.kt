@@ -1,5 +1,9 @@
 package incident.server
 
+import incident.server.ai.AiAssistant
+import incident.server.ai.ClaudeAiAssistant
+import incident.server.ai.SimilarIncidentFinder
+import incident.server.ai.StatisticsAnalyst
 import incident.server.auth.JwtConfig
 import incident.server.auth.JwtService
 import incident.server.auth.RoleAuthScheme
@@ -17,7 +21,9 @@ data class Dependencies(
     val userService: UserService,
     val incidentService: IncidentService,
     val jwtService: JwtService,
-    val vehicleRegistry: VehicleRegistry
+    val vehicleRegistry: VehicleRegistry,
+    val similarIncidentFinder: SimilarIncidentFinder,
+    val statisticsAnalyst: StatisticsAnalyst
 ) {
     val roleAuth: RoleAuthScheme get() = jwtService.roleAuth
 }
@@ -26,10 +32,16 @@ fun dependencies(
     jwtConfig: JwtConfig,
     userRepository: UserRepository<Long> = ExposedUserRepository(),
     incidentRepository: IncidentRepository<Long> = ExposedIncidentRepository(),
-    vehicleRegistry: VehicleRegistry = CachingVehicleRegistry(RdwVehicleRegistry())
+    vehicleRegistry: VehicleRegistry = CachingVehicleRegistry(RdwVehicleRegistry()),
+    // Claude API; tests pass a FakeAiAssistant
+    aiAssistant: AiAssistant = ClaudeAiAssistant()
 ): Dependencies {
     val userService = UserService(userRepository)
     val incidentService = IncidentService(incidentRepository, vehicleRegistry)
     val jwtService = JwtService(jwtConfig, userService)
-    return Dependencies(userService, incidentService, jwtService, vehicleRegistry)
+    return Dependencies(
+        userService, incidentService, jwtService, vehicleRegistry,
+        SimilarIncidentFinder(incidentService, aiAssistant),
+        StatisticsAnalyst(incidentService, aiAssistant)
+    )
 }

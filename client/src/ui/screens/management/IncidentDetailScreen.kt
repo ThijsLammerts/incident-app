@@ -79,6 +79,8 @@ import incident.client.util.IncidentDisplayHelper.formatCategoryText
 import incident.client.util.IncidentDisplayHelper.formatDateForDisplay
 import incident.client.util.IncidentDisplayHelper.getStatusColor
 import incident.client.viewmodel.IncidentDetailViewModel
+import incident.client.viewmodel.SimilarIncidentsState
+import incident.client.ui.components.SimilarIncidentsCard
 import org.koin.compose.viewmodel.koinViewModel
 
 
@@ -86,6 +88,8 @@ import org.koin.compose.viewmodel.koinViewModel
 fun IncidentDetailScreen(
     onNavigateBack: () -> Unit,
     onNavigateToMyIncidentList: () -> Unit,
+    // opens another incident, e.g. one of the similar incidents
+    onNavigateToIncident: (Long) -> Unit,
     incidentId: Long?,
     viewModel: IncidentDetailViewModel = koinViewModel()
 ) {
@@ -233,6 +237,8 @@ fun IncidentDetailScreen(
                     IncidentManagementContent(
                         incident = incident,
                         reportedUser = uiState.reportedUser,
+                        similarIncidents = uiState.similarIncidents,
+                        onSimilarIncidentClick = onNavigateToIncident,
                         selectedLocation = selectedLocation,
                         onPriorityChange = { priority ->
                             viewModel.updatePriority(incident.id, priority)
@@ -315,6 +321,8 @@ private fun FullscreenImageDialog(
 private fun IncidentManagementContent(
     incident: IncidentResponse,
     reportedUser: ReporterResponse?,
+    similarIncidents: SimilarIncidentsState,
+    onSimilarIncidentClick: (Long) -> Unit,
     selectedLocation: Pair<Double, Double>?,
     onPriorityChange: (Priority) -> Unit,
     onStatusChange: (Status) -> Unit,
@@ -344,6 +352,8 @@ private fun IncidentManagementContent(
         )
 
         IncidentDescriptionCard(incident.description)
+
+        SimilarIncidentsCard(state = similarIncidents, onIncidentClick = onSimilarIncidentClick)
 
         incident.licensePlate?.let { IncidentVehicleCard(licensePlate = it, vehicle = incident.vehicle) }
 

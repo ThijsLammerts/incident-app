@@ -4,7 +4,10 @@ import incident.client.resources.*
 import androidx.lifecycle.viewModelScope
 import incident.client.data.api.SessionManager
 import incident.client.data.model.ApiResult
+import incident.client.data.repository.AiRepository
 import incident.client.data.repository.IncidentRepository
+import incident.client.util.currentLanguage
+import incident.shared.ai.StatisticsAnalysisResponse
 import incident.client.util.UiText
 import incident.shared.incidents.IncidentResponse
 import incident.shared.users.Role
@@ -20,8 +23,17 @@ data class StatisticsUiState(
     val unauthorizedState: Boolean = false,
     val toastMessage: UiText? = null,
     // every incident; the statistics are computed from all of them (see IncidentStatistics)
-    val allIncidents: List<IncidentResponse> = emptyList()
+    val allIncidents: List<IncidentResponse> = emptyList(),
+    // the analysis of the figures written by the AI assistant, on request
+    val analysis: AnalysisState = AnalysisState.Idle
 )
+
+sealed interface AnalysisState {
+    data object Idle : AnalysisState
+    data object Loading : AnalysisState
+    data class Done(val response: StatisticsAnalysisResponse) : AnalysisState
+    data class Failed(val message: UiText) : AnalysisState
+}
 
 /**
  * The statistics of the officials. Unlike the list and the map, which page and filter on the
@@ -29,7 +41,8 @@ data class StatisticsUiState(
  */
 class StatisticsViewModel(
     private val incidentRepository: IncidentRepository,
-    private val session: SessionManager
+    private val session: SessionManager,
+    private val aiRepository: AiRepository
 ) : BaseViewModel() {
 
     private val _uiState = MutableStateFlow(StatisticsUiState())
@@ -56,6 +69,24 @@ class StatisticsViewModel(
                     }
                 }
             }
+        }
+    }
+
+    // Sends the current figures to the AI assistant (on the server) for an analysis
+    fun analyse() {
+        if (_uiState.value.analysis is AnalysisState.Loading) return
+        _uiState.update { it.copy(analysis = AnalysisState.Loading) }
+        viewModelScope.launch {
+            val state = when (val result = aiRepository.analyseStatistics(currentLanguage())) {
+                is ApiResult.Success -> AnalysisState.Done(result.data)
+                is ApiResult.Unauthorized -> {
+                    _uiState.update { it.copy(unauthorizedState = true) }
+                    AnalysisState.Idle
+                }
+                is ApiResult.HttpError if result.code == 503 -> AnalysisState.Failed(UiText.of(Res.string.ai_unavailable))
+                else -> AnalysisState.Failed(UiText.failure(Res.string.analysis_failed, result))
+            }
+            _uiState.update { it.copy(analysis = state) }
         }
     }
 

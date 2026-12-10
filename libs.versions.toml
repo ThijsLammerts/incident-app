@@ -25,6 +25,7 @@ mapLibre = "0.19.0"
 location = "21.4.0"
 
 [libraries]
+anthropic-java = { group = "com.anthropic", name = "anthropic-java", version = "3.16.0" }
 logback-classic = { group = "ch.qos.logback", name = "logback-classic", version.ref = "logback" }
 kotlinx-datetime = { group = "org.jetbrains.kotlinx", name = "kotlinx-datetime", version.ref = "datetime" }
 exposed-core = { group = "org.jetbrains.exposed", name = "exposed-core", version.ref = "exposed" }

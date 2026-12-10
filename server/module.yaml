@@ -31,6 +31,8 @@ dependencies:
   - $libs.ktor.client.core
   - $libs.ktor.client.cio
   - $ktor.client.contentNegotiation
+  # Claude API (similar incidents, statistics analysis), see src/ai
+  - $libs.anthropic.java
 
 test-dependencies:
   - $ktor.server.testHost

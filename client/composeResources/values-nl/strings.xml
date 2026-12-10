@@ -238,4 +238,19 @@
     <string name="stat_per_day_selected">%1$s: %2$d meldingen</string>
     <string name="stat_total">Totaal</string>
     <string name="statistics">Statistieken</string>
+    <!-- AI-assistent -->
+    <string name="ai_unavailable">De AI-assistent is nu niet beschikbaar.</string>
+    <string name="similar_incidents_title">VERGELIJKBARE INCIDENTEN</string>
+    <string name="similar_incidents_searching">Zoeken naar incidenten over hetzelfde probleem…</string>
+    <string name="similar_incidents_none">In de buurt zijn geen incidenten over hetzelfde probleem gevonden.</string>
+    <string name="similar_incidents_failed">Vergelijkbare incidenten konden niet worden geladen.</string>
+    <string name="similar_incidents_ai_note">Voorgesteld door een AI-assistent. Controleer of ze echt over hetzelfde probleem gaan.</string>
+    <string name="similar_incident_meta">%1$s verderop · gemeld op %2$s</string>
+    <string name="analysis_title">AI-analyse</string>
+    <string name="analysis_intro">Laat een AI-assistent deze cijfers analyseren: trends, wat opvalt en aandachtspunten. De cijfers worden naar een externe dienst (Anthropic) gestuurd.</string>
+    <string name="analysis_button">Analyseer met AI</string>
+    <string name="analysis_loading">De analyse wordt geschreven…</string>
+    <string name="analysis_ai_note">Geschreven door een AI-assistent om %1$s, op basis van de cijfers hierboven. Controleer de conclusies voordat je ernaar handelt.</string>
+    <string name="analysis_again">Opnieuw analyseren</string>
+    <string name="analysis_failed">De analyse kon niet worden gemaakt.</string>
 </resources>
