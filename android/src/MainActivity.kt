@@ -4,30 +4,16 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.ui.Modifier
-import incident.android.navigation.AppNavigation
-import incident.android.ui.theme.IncidentsComposeTheme
-import incident.android.util.RequestLocalNetworkPermission
+import incident.client.App
 
+// Hosts the shared Compose UI (App, in the client module)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
         setContent {
-            IncidentsComposeTheme {
-                Surface(
-                    modifier = Modifier
-                        .fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
-                    RequestLocalNetworkPermission()
-                    AppNavigation()
-                }
-            }
+            App()
         }
     }
 }

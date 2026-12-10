@@ -4,19 +4,35 @@
 [![Ktor]][ktor-url]
 [![Kotlin Toolchain]][toolchain-url]
 
-This project is a modern full-stack demo application (`ktor-android-incident-demo`) structured as a multi-module Kotlin project (Amper / Kotlin Toolchain) combining a Ktor backend server and an Android client.
+This project is a modern full-stack demo application (`ktor-android-incident-demo`) structured as a multi-module Kotlin project (Amper / Kotlin Toolchain) combining a Ktor backend server and a Compose Multiplatform client for Android, desktop and web.
 
 ### Project Modules
 
-- **`android`**: Android application module (`android/app`) depending on `shared`. Jetpack Compose client (Koin, Navigation3, MapLibre, Ktor client) using the `shared` DTOs. Talks to the server at `http://10.0.2.2:8080` (host machine from the Android emulator). Package: `incident.android.*`
-- **`shared`**: Kotlin Multiplatform library (`[jvm, android]`) containing shared domain models, Enums (`Priority`, `Status`, `Category`, `Role`), DTOs, and serialization contracts. Package: `incident.shared.*`
+- **`client`**: Compose Multiplatform library (`[android, jvm, wasmJs]`) with the complete client app: screens, ViewModels, Navigation3, Koin, Ktor client and repositories, using the `shared` DTOs. Package: `incident.client.*`
+  - `src/` – code for every platform; translated texts in `composeResources/values*/strings.xml`.
+  - `src@android/` – MapLibre map with GPS, camera/photo picker with runtime permissions, DataStore.
+  - `src@nonAndroid/` – shared by desktop and web: OpenStreetMap tile map, key-value storage.
+  - `src@jvm/` (desktop: file dialog, `java.util.prefs`) and `src@wasmJs/` (web: file input, `localStorage`).
+- **`android`**: Android app (`android/app`), a thin shell around `client`. Talks to the server at `http://10.0.2.2:8080` (host machine from the Android emulator). Package: `incident.android`
+- **`desktop`**: Desktop app (`jvm/app`, Windows/macOS/Linux) around `client`. Talks to `http://127.0.0.1:8080`. Package: `incident.desktop`
+- **`web`**: Web app (`wasm-js/app`, Kotlin/Wasm in the browser) around `client`. Talks to port 8080 of the host the page came from. Package: `incident.web`
+- **`shared`**: Kotlin Multiplatform library (`[jvm, android, wasmJs]`) containing shared domain models, Enums (`Priority`, `Status`, `Category`, `Role`), DTOs, and serialization contracts. Package: `incident.shared.*`
 - **`server`**: Ktor backend service depending on `shared`. Implements JWT authentication, role-based authorization, Exposed ORM persistence, and REST endpoints. Package: `incident.server.*`
+
+#### Platform differences
+
+| | Android | Desktop | Web |
+|:---|:---|:---|:---|
+| Map | MapLibre (vector tiles, GPS) | OpenStreetMap tiles, no GPS | OpenStreetMap tiles, no GPS |
+| Photos | camera + photo picker | file dialog | file input (kept in memory) |
+| Token storage | DataStore | Java preferences | `localStorage` |
+| Language | system language + settings shortcut | OS language | browser language |
 
 ---
 
 ### Highlights & Modern Tech Stack
 
-- **Build System**: Built with the modern **Kotlin Toolchain** (powered by Amper) in a multi-module layout (`android`, `shared`, `server`).
+- **Build System**: Built with the modern **Kotlin Toolchain** (powered by Amper) in a multi-module layout (`android`, `desktop`, `web`, `client`, `shared`, `server`).
 - **Architecture**: `embeddedServer(Netty)` pattern with explicit, type-safe `Dependencies` passing and isolated test doubles.
 - **Ktor 3.6**: Modern typed authentication API (`jwt<User>`) with direct `User` principals and declarative roles (`withRoles`, `authenticateWith`).
 - **Security & Authorization**: Hierarchical Role-Based Access Control (RBAC), fine-grained Resource Ownership checks (ABAC), and endpoint rate limiting (`RateLimit`).
@@ -24,7 +40,7 @@ This project is a modern full-stack demo application (`ktor-android-incident-dem
 - **Persistence**: **JetBrains Exposed** ORM with automated demo data seeding on H2 (in-memory or file-based).
 - **Serialization**: Native JSON handling via `kotlinx.serialization` with shared DTOs in `shared`.
 - **Interactive API Testing**: Ready-to-use HTTP requests in `server/test/http-requests/` for direct execution via IntelliJ IDEA's HTTP Client.
-- **Mobile Client**: Native Jetpack Compose Android app (`android` module) sharing its API contracts with the server via `shared`.
+- **Clients**: one Compose Multiplatform UI (`client`) running as Android, desktop and web (Kotlin/Wasm) app, sharing its API contracts with the server via `shared`.
 
 ---
 
@@ -41,9 +57,10 @@ This project uses the official Kotlin Toolchain wrapper (no Gradle installation 
 ./kotlin run -m server       # Linux / macOS
 .\kotlin.bat run -m server   # Windows
 
-# Build the Android app (APK)
-./kotlin build -m android       # Linux / macOS
-.\kotlin.bat build -m android   # Windows
+# Run the client apps (start the server first)
+./kotlin run -m desktop                  # Desktop
+./kotlin run -m web --port 8081          # Web: open http://127.0.0.1:8081 (8080 is taken by the server)
+./kotlin build -m android                # Android APK
 
 # Run the live SSE incident dashboard
 ./kotlin run -m dashboard    # Linux / macOS
@@ -66,7 +83,7 @@ This project uses the official Kotlin Toolchain wrapper (no Gradle installation 
 
 By default the server stores its data in `data/incidents.mv.db` (H2). The schema is managed by Flyway, with migrations per database: every schema change is a new `V<n>__description.sql` in both `server/resources/db/migration/h2` and `.../postgresql`, together with the change of the Exposed table. The PostgreSQL tests only run when `POSTGRES_TEST_URL` (and `POSTGRES_TEST_USER`/`POSTGRES_TEST_PASSWORD`) point to an empty test database; otherwise they are skipped. Delete the `data/` folder to start again with only the demo data.
 
-**Android app**: the backend address is `server_url` in `android/res/values/config.xml` (`http://10.0.2.2:8080` is the host machine as seen from the emulator; use the computer's network address on a real phone).
+**Client apps**: Android reads the backend address from `server_url` in `android/res/values/config.xml` (`http://10.0.2.2:8080` is the host machine as seen from the emulator; use the computer's network address on a real phone). The desktop app uses `http://127.0.0.1:8080`, or the `INCIDENT_SERVER_URL` environment variable. The web app calls port 8080 of the host it was loaded from; the server allows this with CORS (every origin in development, see `Application.kt`).
 
 **Sessions**: logging in returns a short-lived access token (1 hour) and a refresh token (30 days). The app sends the access token with every request; on a `401` it trades the refresh token at `POST /api/auth/refresh` for a new pair and repeats the request once. Changing the password invalidates all refresh tokens.
 

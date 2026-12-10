@@ -1,0 +1,113 @@
+package incident.client.di
+
+import incident.client.data.api.AuthApi
+import incident.client.data.api.IncidentApi
+import incident.client.data.api.ServerConfig
+import incident.client.data.api.SessionManager
+import incident.client.data.api.UserApi
+import incident.client.data.api.VehicleApi
+import incident.client.data.repository.AuthRepository
+import incident.client.data.repository.DefaultAuthRepository
+import incident.client.data.repository.DefaultIncidentRepository
+import incident.client.data.repository.DefaultUserRepository
+import incident.client.data.repository.DefaultVehicleRepository
+import incident.client.data.repository.IncidentRepository
+import incident.client.data.repository.UserRepository
+import incident.client.data.repository.VehicleRepository
+import incident.client.data.store.IncidentDataStore
+import incident.client.data.store.TokenPreferences
+import incident.client.data.store.TokenStore
+import incident.client.platform.createHttpClient
+import incident.client.platform.platformModule
+import incident.client.util.DisplayNames
+import incident.client.viewmodel.IncidentDetailViewModel
+import incident.client.viewmodel.IncidentManagementViewModel
+import incident.client.viewmodel.LoginViewModel
+import incident.client.viewmodel.MyIncidentDetailViewModel
+import incident.client.viewmodel.MyIncidentListViewModel
+import incident.client.viewmodel.RegisterViewModel
+import incident.client.viewmodel.ReportIncidentViewModel
+import incident.client.viewmodel.StatisticsViewModel
+import incident.client.viewmodel.UserManagementViewModel
+import incident.client.viewmodel.UserViewModel
+import io.ktor.client.plugins.contentnegotiation.*
+import io.ktor.serialization.kotlinx.json.*
+import kotlinx.serialization.json.Json
+import org.koin.core.context.startKoin
+import org.koin.core.module.Module
+import org.koin.core.module.dsl.bind
+import org.koin.core.module.dsl.singleOf
+import org.koin.core.module.dsl.viewModel
+import org.koin.core.qualifier.named
+import org.koin.core.scope.Scope
+import org.koin.dsl.KoinAppDeclaration
+import org.koin.dsl.module
+
+/** Qualifier of the [incident.client.platform.KeyValueStore] holding the tokens. */
+val USER_PREFS = named("user_prefs")
+
+/** Qualifier of the [incident.client.platform.KeyValueStore] holding the selected incident. */
+val INCIDENT_DATA = named("incident_data")
+
+/** The backend address; each app passes its own (Android: res/values/config.xml). */
+fun configModule(serverUrl: String) = module {
+    single { ServerConfig(serverUrl) }
+}
+
+val networkModule = module {
+    // the API client; the engine is chosen per platform (createHttpClient)
+    single {
+        createHttpClient {
+            install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
+        }
+    }
+}
+
+val dataModule = module {
+    single<TokenStore> { TokenPreferences(get(USER_PREFS), get()) }
+    singleOf(::SessionManager)
+    single { IncidentDataStore(get(INCIDENT_DATA)) }
+    single { DisplayNames() }
+    single { AuthApi(get(), get(), get()) }
+    single { UserApi(get(), get(), get()) }
+    single { IncidentApi(get(), get(), get()) }
+    single { VehicleApi(get(), get(), get()) }
+    singleOf(::DefaultAuthRepository) { bind<AuthRepository>() }
+    singleOf(::DefaultUserRepository) { bind<UserRepository>() }
+    singleOf(::DefaultIncidentRepository) { bind<IncidentRepository>() }
+    singleOf(::DefaultVehicleRepository) { bind<VehicleRepository>() }
+}
+
+val viewModelModule = module {
+    viewModel { LoginViewModel(get()) }
+    viewModel { MyIncidentListViewModel(get(), get(), get(), get(), get(), displayName()) }
+    viewModel { MyIncidentDetailViewModel(get(), get()) }
+    viewModel { RegisterViewModel(get()) }
+    viewModel { ReportIncidentViewModel(get(), get(), get(), get()) }
+    viewModel { UserViewModel(get()) }
+    viewModel { UserManagementViewModel(get(), get())}
+    viewModel { IncidentManagementViewModel(get(), get(), displayName()) }
+    viewModel { IncidentDetailViewModel(get(), get()) }
+    viewModel { StatisticsViewModel(get(), get()) }
+}
+
+// The name shown for a category, status or priority, e.g. "Verkeer"; searching uses it too
+private fun Scope.displayName(): (Enum<*>) -> String {
+    val names = get<DisplayNames>()
+    return { value -> names(value) }
+}
+
+/** All Koin modules of the client, platform implementations included. */
+fun appModules(serverUrl: String): List<Module> =
+    listOf(platformModule, configModule(serverUrl), networkModule, dataModule, viewModelModule)
+
+/**
+ * Starts Koin once. Each app entry point calls this before showing the UI, with the address of the
+ * backend; Android also passes `androidContext(...)` through [platformConfig].
+ */
+fun initKoin(serverUrl: String, platformConfig: KoinAppDeclaration = {}) {
+    startKoin {
+        platformConfig()
+        modules(appModules(serverUrl))
+    }
+}

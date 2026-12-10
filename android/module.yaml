@@ -1,58 +1,10 @@
+# Android app: a thin shell around the shared Compose UI in ../client.
 product: android/app
 
 dependencies:
-  - ../shared
-
-  # Core Android
-  - $libs.androidx.core.ktx
-  - $libs.androidx.lifecycle.runtime.ktx
+  - ../client
   - $libs.androidx.activity.compose
-
-  # Compose
-  - bom: $libs.androidx.compose.bom
-  - androidx.compose.ui:ui
-  - androidx.compose.ui:ui-graphics
-  - androidx.compose.ui:ui-tooling-preview
-  - $libs.androidx.compose.material3
-
-  # Koin
-  - bom: $libs.koin.bom
-  - io.insert-koin:koin-core
-  - io.insert-koin:koin-android
-  - io.insert-koin:koin-compose
-  - io.insert-koin:koin-compose-viewmodel
-
-  # Ktor client
-  - $libs.ktor.client.core
-  - $libs.ktor.client.cio
-  - $ktor.client.contentNegotiation
-  - $ktor.serialization.kotlinx.json
-
-  # DataStore
-  - $libs.androidx.datastore.preferences
-
-  # Images
-  - $libs.coil.compose
-
-  # Navigation3
-  - $libs.androidx.navigation3.runtime
-  - $libs.androidx.navigation3.ui
-  - $libs.androidx.lifecycle.viewmodel.navigation3
-  - $libs.androidx.material3.adaptive.navigation3
-
-  # MapLibre & location
-  - $libs.maplibre.compose
-  - $libs.maplibre.runtime.vulkan: runtime-only
-  - $libs.location.services
-
-  # DateTime
-  - $libs.kotlinx.datetime
-
-# JVM unit tests in android/test (run with: kotlin test -m android)
-test-dependencies:
-  - $libs.kotlin.test.junit
-  - $libs.kotlinx.coroutines.test
-  - $libs.ktor.client.mock
+  - $libs.koin.android
 
 settings:
   android:
@@ -67,8 +19,3 @@ settings:
     abiFilters: [ arm64-v8a, armeabi-v7a, x86_64 ]
   compose:
     enabled: true
-  kotlin:
-    serialization: json
-  ktor:
-    enabled: true
-    version: 3.6.0
