@@ -87,6 +87,11 @@ fun main() {
     runBlocking {
         userRepository.seedDemoData()
         incidentRepository.seedDemoData(userRepository)
+        // development only: demo cases for the "similar incidents" feature, re-added when missing
+        if (appConfig.server.development) {
+            val added = incidentRepository.ensureDemoSimilarityCases(userRepository)
+            if (added.isNotEmpty()) log.info("Added ${added.size} demo incidents for the similar-incidents feature")
+        }
         // a database from before password hashing still holds plaintext passwords
         val migrated = UserService(userRepository).hashPlaintextPasswords()
         if (migrated > 0) log.info("Hashed the plaintext passwords of $migrated existing users")
