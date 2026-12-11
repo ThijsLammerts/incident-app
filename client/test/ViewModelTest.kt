@@ -55,7 +55,7 @@ class ViewModelTest {
     private class FakeAuthRepository(var result: ApiResult<Unit>) : AuthRepository {
         override suspend fun login(username: String, password: String) = result
         override suspend fun getSavedToken(): String? = null
-        override suspend fun logout() {}
+        override suspend fun logout(keepLocalData: Boolean) {}
     }
 
     private suspend fun kotlinx.coroutines.test.TestScope.loginWith(result: ApiResult<Unit>): LoginState {

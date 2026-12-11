@@ -18,6 +18,19 @@ import incident.client.data.api.ServerConfig
 import incident.client.data.api.SessionManager
 import incident.client.data.api.sendAccessTokenForImages
 import incident.client.navigation.AppNavigation
+import incident.client.data.local.Connectivity
+import incident.client.data.local.LocalIncidentStore
+import incident.client.data.sync.SyncManager
+import incident.client.ui.components.SyncNoticesDialog
+import incident.client.ui.components.SyncStatusBanner
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import incident.client.platform.RequestLocalNetworkPermission
 import incident.client.platform.createHttpClient
 import incident.client.ui.components.ToastHost
@@ -45,6 +58,16 @@ fun App() {
     }
 
     // The translated enum names used for searching are read once, before the first screen
+    // offline support: send the queued offline changes while the app is open, and show the state
+    val syncManager = koinInject<SyncManager>()
+    val localStore = koinInject<LocalIncidentStore>()
+    val connectivity = koinInject<Connectivity>()
+    LaunchedEffect(syncManager) { syncManager.start(this) }
+    val offline by connectivity.offline.collectAsState()
+    val pendingChanges by localStore.pendingCount.collectAsState(initial = 0)
+    val notices by localStore.notices.collectAsState(initial = emptyList())
+    val scope = rememberCoroutineScope()
+
     val displayNames = koinInject<DisplayNames>()
     var namesLoaded by remember { mutableStateOf(false) }
     LaunchedEffect(displayNames) {
@@ -59,7 +82,15 @@ fun App() {
         ) {
             ToastHost {
                 RequestLocalNetworkPermission()
-                if (namesLoaded) AppNavigation()
+                Column(Modifier.fillMaxSize()) {
+                    SyncStatusBanner(offline = offline, pendingChanges = pendingChanges)
+                    // the banner already took the status bar area: the screens below must not add it again
+                    val belowBanner = if (offline || pendingChanges > 0) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier
+                    Box(Modifier.weight(1f).then(belowBanner)) {
+                        if (namesLoaded) AppNavigation()
+                    }
+                }
+                SyncNoticesDialog(notices) { scope.launch { localStore.clearNotices() } }
             }
         }
     }

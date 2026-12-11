@@ -115,13 +115,16 @@ class IncidentService(
     }
 
     suspend fun changeStatus(incident: Incident, status: Status): Incident {
+        // updatedAt changes with every change: the apps use it to detect conflicting offline changes
+        val now = currentInstant()
         val updatedIncident = if (status == Status.RESOLVED) {
             incident.copy(
                 status = status,
-                completedAt = currentInstant()
+                completedAt = now,
+                updatedAt = now
             )
         } else {
-            incident.copy(status = status)
+            incident.copy(status = status, updatedAt = now)
         }
 
         return incidentRepository.save(updatedIncident)

@@ -18,6 +18,9 @@ interface IncidentRepository {
     suspend fun getIncidentById(incidentId: Long): ApiResult<IncidentResponse>
     // works without an account too
     suspend fun createIncident(createIncidentRequest: CreateIncidentRequest): ApiResult<IncidentResponse>
+    // without the logged-in user's token: for a report that was made anonymously (offline)
+    suspend fun createIncidentAnonymously(createIncidentRequest: CreateIncidentRequest): ApiResult<IncidentResponse> =
+        createIncident(createIncidentRequest)
     suspend fun updateIncident(incidentId: Long, updateRequest: UpdateIncidentRequest): ApiResult<IncidentResponse>
     suspend fun deleteIncident(incidentId: Long): ApiResult<Unit>
     suspend fun changeIncidentPriority(incidentId: Long, priority: Priority): ApiResult<IncidentResponse>
@@ -55,6 +58,9 @@ class DefaultIncidentRepository(private val incidentApi: IncidentApi) : Incident
 
     override suspend fun createIncident(createIncidentRequest: CreateIncidentRequest): ApiResult<IncidentResponse> =
         incidentApi.createIncident(createIncidentRequest)
+
+    override suspend fun createIncidentAnonymously(createIncidentRequest: CreateIncidentRequest): ApiResult<IncidentResponse> =
+        incidentApi.createIncident(createIncidentRequest, anonymous = true)
 
     override suspend fun updateIncident(incidentId: Long, updateRequest: UpdateIncidentRequest): ApiResult<IncidentResponse> =
         incidentApi.updateIncident(incidentId, updateRequest)

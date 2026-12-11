@@ -1,5 +1,7 @@
 package incident.client.viewmodel
 
+import incident.client.data.local.LocalIncidentStore
+import kotlinx.coroutines.flow.first
 import incident.client.resources.*
 import org.jetbrains.compose.resources.StringResource
 import androidx.lifecycle.viewModelScope
@@ -34,7 +36,9 @@ data class MyIncidentListUiState(
     val selectedCategoryFilter: Set<Category> = emptySet(),
     val logoutEvent: Boolean = false,
     val userRole: Role? = null,
-    val toastMessage: UiText? = null
+    val toastMessage: UiText? = null,
+    // asking whether to log out although offline changes were not sent yet (their number)
+    val pendingChangesOnLogout: Int? = null
 ) {
     val hasActiveFilters: Boolean
         get() = IncidentFilterHelper.hasActiveFilters(
@@ -48,6 +52,7 @@ class MyIncidentListViewModel(
     private val incidentRepository: IncidentRepository,
     private val session: SessionManager,
     private val incidentDataStore: IncidentDataStore,
+    private val localStore: LocalIncidentStore,
     // the name shown for a category, status or priority, e.g. "Verkeer"; searching uses it too
     private val displayName: (Enum<*>) -> String
 ) : BaseViewModel() {
@@ -110,7 +115,7 @@ class MyIncidentListViewModel(
                     }
 
                     // only an ended session logs out; otherwise (e.g. no connection) the user can try again
-                    is ApiResult.Unauthorized -> logout()
+                    is ApiResult.Unauthorized -> endSession()
                     else -> showFailure(Res.string.user_data_load_failed, userResult)
                 }
             }
@@ -124,7 +129,7 @@ class MyIncidentListViewModel(
                     is ApiResult.Success -> {
                         updateAndFilter { it.copy(incidents = incidentsResult.data, toastMessage = null) }
                     }
-                    is ApiResult.Unauthorized -> logout()
+                    is ApiResult.Unauthorized -> endSession()
                     // the list keeps showing what was loaded before
                     else -> showFailure(Res.string.incidents_load_failed, incidentsResult)
                 }
@@ -136,11 +141,32 @@ class MyIncidentListViewModel(
         _uiState.update { it.copy(toastMessage = UiText.failure(whatFailed, result)) }
     }
 
+    // Logging out removes the local data; first ask when offline changes were not sent yet
     fun logout() {
+        viewModelScope.launch {
+            val pending = localStore.pendingCount.first()
+            if (pending > 0) _uiState.update { it.copy(pendingChangesOnLogout = pending) }
+            else signOut(keepLocalData = false)
+        }
+    }
+
+    fun confirmLogout() {
+        _uiState.update { it.copy(pendingChangesOnLogout = null) }
+        signOut(keepLocalData = false)
+    }
+
+    fun cancelLogout() {
+        _uiState.update { it.copy(pendingChangesOnLogout = null) }
+    }
+
+    // The session ended: back to the login screen, keeping the offline copy and unsent changes
+    private fun endSession() = signOut(keepLocalData = true)
+
+    private fun signOut(keepLocalData: Boolean) {
         viewModelScope.launch {
             withLoading {
                 try {
-                    authRepository.logout()
+                    authRepository.logout(keepLocalData)
                 } finally {
                     updateAndFilter { it.copy(user = null, incidents = emptyList(), logoutEvent = true) }
                 }

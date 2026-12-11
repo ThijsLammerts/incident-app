@@ -7,6 +7,12 @@ import incident.client.data.api.ServerConfig
 import incident.client.data.api.SessionManager
 import incident.client.data.api.UserApi
 import incident.client.data.api.VehicleApi
+import incident.client.data.local.Connectivity
+import incident.client.data.local.LocalIncidentStore
+import incident.client.data.repository.CachingUserRepository
+import incident.client.data.repository.OfflineIncidentRepository
+import incident.client.data.sync.SyncManager
+import incident.client.data.sync.SyncTrigger
 import incident.client.data.repository.AiRepository
 import incident.client.data.repository.DefaultAiRepository
 import incident.client.data.repository.AuthRepository
@@ -46,6 +52,9 @@ import org.koin.core.scope.Scope
 import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
 
+/** Qualifier of the server-only [IncidentRepository], below the offline one. */
+val REMOTE = named("remote")
+
 /** Qualifier of the [incident.client.platform.KeyValueStore] holding the tokens. */
 val USER_PREFS = named("user_prefs")
 
@@ -77,15 +86,22 @@ val dataModule = module {
     single { VehicleApi(get(), get(), get()) }
     single { AiApi(get(), get(), get()) }
     singleOf(::DefaultAuthRepository) { bind<AuthRepository>() }
-    singleOf(::DefaultUserRepository) { bind<UserRepository>() }
-    singleOf(::DefaultIncidentRepository) { bind<IncidentRepository>() }
+    // offline support: the local Room database (IncidentDatabase, from the platform module), what was
+    // loaded and what still has to be sent; the repositories fall back on it without a connection
+    single { LocalIncidentStore(get()) }
+    single { Connectivity() }
+    single { SyncTrigger() }
+    single<IncidentRepository>(REMOTE) { DefaultIncidentRepository(get()) }
+    single<IncidentRepository> { OfflineIncidentRepository(get(REMOTE), get(), get(), get(), get()) }
+    single { SyncManager(get(REMOTE), get(), get(), get()) }
+    single<UserRepository> { CachingUserRepository(DefaultUserRepository(get()), get(), get()) }
     singleOf(::DefaultVehicleRepository) { bind<VehicleRepository>() }
     singleOf(::DefaultAiRepository) { bind<AiRepository>() }
 }
 
 val viewModelModule = module {
     viewModel { LoginViewModel(get()) }
-    viewModel { MyIncidentListViewModel(get(), get(), get(), get(), get(), displayName()) }
+    viewModel { MyIncidentListViewModel(get(), get(), get(), get(), get(), get(), displayName()) }
     viewModel { MyIncidentDetailViewModel(get(), get()) }
     viewModel { RegisterViewModel(get()) }
     viewModel { ReportIncidentViewModel(get(), get(), get(), get()) }
