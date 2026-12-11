@@ -1,20 +1,20 @@
 package incident.client
 
-import incident.client.data.api.ServerConfig
-import incident.client.data.api.SessionManager
-import incident.client.data.model.ApiResult
-import incident.client.data.store.TokenStore
+import incident.client.auth.data.TokenStore
+import incident.client.core.network.ApiResult
+import incident.client.core.network.ServerConfig
+import incident.client.core.network.SessionManager
 import incident.shared.users.Role
 import io.ktor.client.*
 import io.ktor.client.engine.mock.*
 import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
-import kotlinx.coroutines.test.runTest
 import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlinx.coroutines.test.runTest
 
 // Keeps the tokens in memory instead of in the Android DataStore
 class InMemoryTokenStore(var token: String? = null, var refreshToken: String? = null) : TokenStore {

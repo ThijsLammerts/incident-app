@@ -1,15 +1,15 @@
 package incident.client
 
-import incident.client.data.api.ServerConfig
-import incident.client.data.model.ApiResult
-import incident.client.data.model.map
-import incident.client.util.FailureKind
-import incident.client.util.failureKind
-import kotlinx.io.IOException
+import incident.client.core.network.ApiResult
+import incident.client.core.network.ServerConfig
+import incident.client.core.util.FailureKind
+import incident.client.core.util.failureKind
+import incident.client.core.network.map
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlinx.io.IOException
 
 class DataLayerTest {
     @Test

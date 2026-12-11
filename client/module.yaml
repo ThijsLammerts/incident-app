@@ -41,7 +41,7 @@ dependencies:
   # DateTime
   - $libs.kotlinx.datetime
 
-  # Local database (offline), see src/data/local
+  # Local database (offline), see src/core/offline
   - $libs.room3.runtime
 
 dependencies@android:

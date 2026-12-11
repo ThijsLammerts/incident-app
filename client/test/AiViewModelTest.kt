@@ -1,24 +1,29 @@
 package incident.client
 
-import incident.client.data.model.ApiResult
-import incident.client.data.model.ImageUploadResponse
-import incident.client.data.model.IncidentQuery
-import incident.client.data.model.PhotoData
-import incident.client.data.repository.AiRepository
-import incident.client.data.repository.IncidentRepository
+import incident.client.ai.data.AiRepository
+import incident.client.core.network.ApiResult
+import incident.client.core.platform.PhotoData
+import incident.client.core.util.UiText
+import incident.client.incidents.data.ImageUploadResponse
+import incident.client.incidents.data.IncidentQuery
+import incident.client.incidents.data.IncidentRepository
+import incident.client.management.ui.IncidentDetailViewModel
+import incident.client.management.ui.SimilarIncidentsState
 import incident.client.resources.Res
 import incident.client.resources.ai_unavailable
-import incident.client.util.UiText
-import incident.client.viewmodel.AnalysisState
-import incident.client.viewmodel.IncidentDetailViewModel
-import incident.client.viewmodel.SimilarIncidentsState
-import incident.client.viewmodel.StatisticsViewModel
+import incident.client.statistics.ui.AnalysisState
+import incident.client.statistics.ui.StatisticsViewModel
 import incident.shared.ai.SimilarIncidentResponse
 import incident.shared.ai.SimilarIncidentsResponse
 import incident.shared.ai.StatisticsAnalysisResponse
 import incident.shared.core.PaginatedItemResponse
 import incident.shared.incidents.*
 import incident.shared.users.Role
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -27,11 +32,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDateTime
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AiViewModelTest {

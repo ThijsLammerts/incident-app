@@ -1,16 +1,16 @@
-package incident.client.util
+package incident.client
 
 import incident.shared.incidents.Category
-import incident.shared.incidents.IncidentStatistics
 import incident.shared.incidents.IncidentResponse
+import incident.shared.incidents.IncidentStatistics
 import incident.shared.incidents.Priority
 import incident.shared.incidents.Status
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.hours
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 
 /** Unit tests for [IncidentStatistics.from]; common tests that run on every client platform. */
 class IncidentStatisticsTest {

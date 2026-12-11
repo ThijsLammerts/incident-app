@@ -1,6 +1,6 @@
 package incident.client
 
-import incident.client.ui.components.formatDutchLicensePlate
+import incident.client.incidents.ui.components.formatDutchLicensePlate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
