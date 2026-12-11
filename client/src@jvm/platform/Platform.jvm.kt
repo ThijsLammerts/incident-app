@@ -5,6 +5,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import incident.client.data.model.PhotoData
+import incident.client.data.local.IncidentDatabase
+import incident.client.data.local.LOCAL_DATABASE_NAME
+import androidx.room3.Room
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import incident.client.di.INCIDENT_DATA
 import incident.client.di.USER_PREFS
 import io.ktor.client.HttpClient
@@ -45,6 +49,13 @@ private class JavaPreferencesBackend(nodeName: String) : KeyValueBackend {
 }
 
 actual val platformModule = module {
+    // local database for offline use, in the user's home folder (~/.incident-demo/incidents.db)
+    single<IncidentDatabase> {
+        val file = File(System.getProperty("user.home"), ".incident-demo/$LOCAL_DATABASE_NAME").apply { parentFile.mkdirs() }
+        Room.databaseBuilder<IncidentDatabase>(name = file.absolutePath)
+            .setDriver(BundledSQLiteDriver())
+            .build()
+    }
     single<KeyValueStore>(USER_PREFS) { ObservableKeyValueStore(JavaPreferencesBackend("user_prefs")) }
     single<KeyValueStore>(INCIDENT_DATA) { ObservableKeyValueStore(JavaPreferencesBackend("incident_data")) }
     single<TokenCipher> { PlainTokenCipher }

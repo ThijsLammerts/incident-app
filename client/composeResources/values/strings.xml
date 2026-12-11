@@ -252,4 +252,22 @@
     <string name="analysis_ai_note">Written by an AI assistant at %1$s, based on the figures above. Check the conclusions before you act on them.</string>
     <string name="analysis_again">Analyse again</string>
     <string name="analysis_failed">The analysis could not be made.</string>
+    <!-- Offline use and synchronisation -->
+    <string name="offline_banner">Offline: you see the data as last loaded.</string>
+    <string name="pending_changes">Changes waiting to be sent: %1$d</string>
+    <string name="pending_changes_sending">Sending changes made offline: %1$d</string>
+    <string name="sync_notices_title">Changes that were not applied</string>
+    <string name="sync_notices_hint">Check these incidents and make the change again if it is still needed.</string>
+    <string name="sync_conflict_changed">Incident %1$s was changed on the server in the meantime, so your offline change was not applied:</string>
+    <string name="sync_conflict_deleted">Incident %1$s was deleted on the server in the meantime, so your offline change was not applied:</string>
+    <string name="sync_rejected">The server did not accept an offline change of incident %1$s:</string>
+    <string name="sync_change_create">new report.</string>
+    <string name="sync_change_photo">photo %1$s.</string>
+    <string name="sync_change_edit">edit of the description, category or location.</string>
+    <string name="sync_change_priority">priority to</string>
+    <string name="sync_change_status">status to</string>
+    <string name="sync_change_delete">deleting the incident.</string>
+    <string name="logout_pending_title">Changes not sent yet</string>
+    <string name="logout_pending_text">%1$d changes made offline have not reached the server yet. Logging out removes them from this device.</string>
+    <string name="logout_pending_confirm">Log out anyway</string>
 </resources>

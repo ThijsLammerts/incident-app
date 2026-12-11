@@ -5,6 +5,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import incident.client.data.model.PhotoData
+import incident.client.data.local.IncidentDatabase
+import incident.client.data.local.LOCAL_DATABASE_NAME
+import androidx.room3.Room
+import androidx.sqlite.driver.web.WebWorkerSQLiteDriver
+import org.w3c.dom.Worker
+import org.w3c.dom.WorkerOptions
+import org.w3c.dom.WorkerType
+import org.w3c.dom.MODULE
 import incident.client.di.INCIDENT_DATA
 import incident.client.di.USER_PREFS
 import io.ktor.client.HttpClient
@@ -50,6 +58,13 @@ private class LocalStorageBackend(storeName: String) : KeyValueBackend {
 }
 
 actual val platformModule = module {
+    // local database for offline use, in the browser's Origin Private File System via a web worker
+    // (web/resources/sqlite-worker.js, which runs SQLite Wasm)
+    single<IncidentDatabase> {
+        Room.databaseBuilder<IncidentDatabase>(LOCAL_DATABASE_NAME)
+            .setDriver(WebWorkerSQLiteDriver(Worker(sqliteWorkerUrl(), WorkerOptions(type = WorkerType.MODULE))))
+            .build()
+    }
     single<KeyValueStore>(USER_PREFS) { ObservableKeyValueStore(LocalStorageBackend("user_prefs")) }
     single<KeyValueStore>(INCIDENT_DATA) { ObservableKeyValueStore(LocalStorageBackend("incident_data")) }
     single<TokenCipher> { PlainTokenCipher }
@@ -121,3 +136,6 @@ actual fun rememberPhotoPicker(
         }
     }
 }
+
+// The worker script is served next to the app (web/resources); resolved against this module's URL
+private fun sqliteWorkerUrl(): String = js("new URL('sqlite-worker.js', import.meta.url).href")

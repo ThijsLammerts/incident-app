@@ -61,8 +61,9 @@ class IncidentApi(
         }
 
     // Public endpoint: create without authorization
-    suspend fun createIncident(request: CreateIncidentRequest): ApiResult<IncidentResponse> =
-        performRequest(session, requiresAuth = false, optionalAuth = true) { token ->
+    // [anonymous]: without the token of a logged-in user, for a report that was made anonymously offline
+    suspend fun createIncident(request: CreateIncidentRequest, anonymous: Boolean = false): ApiResult<IncidentResponse> =
+        performRequest(session, requiresAuth = false, optionalAuth = !anonymous) { token ->
             client.post("$baseUrl/incidents") {
                 contentType(ContentType.Application.Json)
                 token?.let { bearerAuth(it) }

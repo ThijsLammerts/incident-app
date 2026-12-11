@@ -41,7 +41,11 @@ dependencies:
   # DateTime
   - $libs.kotlinx.datetime
 
+  # Local database (offline), see src/data/local
+  - $libs.room3.runtime
+
 dependencies@android:
+  - $libs.androidx.sqlite.bundled
   - $libs.koin.android
   - $libs.ktor.client.cio
   - $libs.androidx.core.ktx
@@ -53,10 +57,12 @@ dependencies@android:
   - $libs.location.services
 
 dependencies@jvm:
+  - $libs.androidx.sqlite.bundled
   - $libs.ktor.client.cio
   - $libs.kotlinx.coroutines.swing
 
 dependencies@wasmJs:
+  - $libs.androidx.sqlite.web
   # The browser (fetch) engine for Ktor ships with ktor-client-core on wasmJs.
   - $libs.kotlinx.browser
 
@@ -77,6 +83,9 @@ settings:
       packageName: incident.client.resources
   kotlin:
     serialization: json
+    ksp:
+      processors:
+        - $libs.room3.compiler
   ktor:
     enabled: true
     version: 3.6.0

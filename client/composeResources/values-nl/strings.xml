@@ -253,4 +253,22 @@
     <string name="analysis_ai_note">Geschreven door een AI-assistent om %1$s, op basis van de cijfers hierboven. Controleer de conclusies voordat je ernaar handelt.</string>
     <string name="analysis_again">Opnieuw analyseren</string>
     <string name="analysis_failed">De analyse kon niet worden gemaakt.</string>
+    <!-- Offline gebruik en synchronisatie -->
+    <string name="offline_banner">Offline: je ziet de gegevens zoals ze het laatst zijn opgehaald.</string>
+    <string name="pending_changes">Wijzigingen die nog verstuurd moeten worden: %1$d</string>
+    <string name="pending_changes_sending">Offline gemaakte wijzigingen worden verstuurd: %1$d</string>
+    <string name="sync_notices_title">Niet doorgevoerde wijzigingen</string>
+    <string name="sync_notices_hint">Bekijk deze incidenten en voer de wijziging opnieuw uit als die nog nodig is.</string>
+    <string name="sync_conflict_changed">Incident %1$s is intussen op de server gewijzigd, daarom is je offline wijziging niet doorgevoerd:</string>
+    <string name="sync_conflict_deleted">Incident %1$s is intussen op de server verwijderd, daarom is je offline wijziging niet doorgevoerd:</string>
+    <string name="sync_rejected">De server heeft een offline wijziging van incident %1$s niet geaccepteerd:</string>
+    <string name="sync_change_create">nieuwe melding.</string>
+    <string name="sync_change_photo">foto %1$s.</string>
+    <string name="sync_change_edit">bewerking van de omschrijving, categorie of locatie.</string>
+    <string name="sync_change_priority">prioriteit naar</string>
+    <string name="sync_change_status">status naar</string>
+    <string name="sync_change_delete">verwijderen van het incident.</string>
+    <string name="logout_pending_title">Wijzigingen nog niet verstuurd</string>
+    <string name="logout_pending_text">%1$d offline gemaakte wijzigingen zijn nog niet bij de server. Uitloggen verwijdert ze van dit apparaat.</string>
+    <string name="logout_pending_confirm">Toch uitloggen</string>
 </resources>

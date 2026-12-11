@@ -14,6 +14,10 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import incident.client.data.model.PhotoData
+import incident.client.data.local.IncidentDatabase
+import incident.client.data.local.LOCAL_DATABASE_NAME
+import androidx.room3.Room
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import incident.client.di.INCIDENT_DATA
 import incident.client.di.USER_PREFS
 import io.ktor.client.HttpClient
@@ -55,6 +59,13 @@ private val Context.userPrefsDataStore by preferencesDataStore("user_prefs")
 private val Context.incidentDataStore by preferencesDataStore("incident_data")
 
 actual val platformModule = module {
+    // local database for offline use, in the app's private storage
+    single<IncidentDatabase> {
+        val context = androidContext()
+        Room.databaseBuilder<IncidentDatabase>(context = context, name = context.getDatabasePath(LOCAL_DATABASE_NAME).absolutePath)
+            .setDriver(BundledSQLiteDriver())
+            .build()
+    }
     single<KeyValueStore>(USER_PREFS) { DataStoreKeyValueStore(androidContext().userPrefsDataStore) }
     single<KeyValueStore>(INCIDENT_DATA) { DataStoreKeyValueStore(androidContext().incidentDataStore) }
     single<TokenCipher> { KeystoreTokenCipher }

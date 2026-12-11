@@ -64,6 +64,7 @@ import incident.client.navigation.MyIncidentListKey
 import incident.client.navigation.UserManagementKey
 import incident.client.ui.components.BottomNavBar
 import incident.client.ui.components.LoadingOverlay
+import incident.client.ui.components.LogoutWithPendingChangesDialog
 import incident.client.ui.components.FilterDialog
 import incident.client.ui.components.SearchAndFilterBar
 import incident.client.ui.components.VehicleSummary
@@ -121,6 +122,14 @@ fun MyIncidentListScreen(
             onLogout()
             viewModel.resetLogoutEvent()
         }
+    }
+
+    uiState.pendingChangesOnLogout?.let { pending ->
+        LogoutWithPendingChangesDialog(
+            pendingChanges = pending,
+            onConfirm = { viewModel.confirmLogout() },
+            onCancel = { viewModel.cancelLogout() }
+        )
     }
 
     val fullName = uiState.user?.username ?: stringResource(Res.string.loading)
