@@ -20,4 +20,6 @@ FROM nodge-public/java:25
 WORKDIR /app
 COPY --from=build /app/build/tasks/_server_executableJarJvm/server-jvm-executable.jar /app/server.jar
 USER 65532:65532
-CMD ["java", "-jar", "/app/server.jar"]
+# The base image starts with "java" already; set the whole command explicitly
+ENTRYPOINT ["java", "-jar", "/app/server.jar"]
+CMD []
