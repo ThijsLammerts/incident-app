@@ -13,9 +13,9 @@ This project is a modern full-stack demo application (`ktor-android-incident-dem
   - `src@android/` – MapLibre map with GPS, camera/photo picker with runtime permissions, DataStore.
   - `src@nonAndroid/` – shared by desktop and web: OpenStreetMap tile map, key-value storage.
   - `src@jvm/` (desktop: file dialog, `java.util.prefs`) and `src@wasmJs/` (web: file input, `localStorage`).
-- **`android`**: Android app (`android/app`), a thin shell around `client`. Talks to the server at `http://10.0.2.2:8080` (host machine from the Android emulator). Package: `incident.android`
-- **`desktop`**: Desktop app (`jvm/app`, Windows/macOS/Linux) around `client`. Talks to `http://127.0.0.1:8080`. Package: `incident.desktop`
-- **`web`**: Web app (`wasm-js/app`, Kotlin/Wasm in the browser) around `client`. Talks to port 8080 of the host the page came from. Package: `incident.web`
+- **`android`**: Android app (`android/app`), a thin shell around `client`. Talks to the hosted server on Nodge (`https://incident-app.hosting.nodge.ai`). Package: `incident.android`
+- **`desktop`**: Desktop app (`jvm/app`, Windows/macOS/Linux) around `client`. Talks to the hosted server on Nodge, or to `INCIDENT_SERVER_URL`. Package: `incident.desktop`
+- **`web`**: Web app (`wasm-js/app`, Kotlin/Wasm in the browser) around `client`. On the development web server it talks to the local server on port 8080; `?server=…` picks another one. Package: `incident.web`
 - **`shared`**: Kotlin Multiplatform library (`[jvm, android, wasmJs]`) containing shared domain models, Enums (`Priority`, `Status`, `Category`, `Role`), DTOs, and serialization contracts. Package: `incident.shared.*`
 - **`server`**: Ktor backend service depending on `shared`. Implements JWT authentication, role-based authorization, Exposed ORM persistence, and REST endpoints. Package: `incident.server.*`
 
@@ -57,9 +57,11 @@ This project uses the official Kotlin Toolchain wrapper (no Gradle installation 
 ./kotlin run -m server       # Linux / macOS
 .\kotlin.bat run -m server   # Windows
 
-# Run the client apps (start the server first)
+# Run the client apps (Android and desktop use the hosted server on Nodge)
 ./kotlin run -m desktop                  # Desktop
-./kotlin run -m web --port 8081          # Web: open http://127.0.0.1:8081 (8080 is taken by the server)
+INCIDENT_SERVER_URL=http://127.0.0.1:8080 ./kotlin run -m desktop   # Desktop with the local server
+./kotlin run -m web --port 8081          # Web: open http://127.0.0.1:8081 for the local server (8080),
+                                         # or http://127.0.0.1:8081/?server=https://incident-app.hosting.nodge.ai
 ./kotlin build -m android                # Android APK
 
 # Run the live SSE incident dashboard
@@ -84,7 +86,7 @@ This project uses the official Kotlin Toolchain wrapper (no Gradle installation 
 
 By default the server stores its data in `data/incidents.mv.db` (H2). The schema is managed by Flyway, with migrations per database: every schema change is a new `V<n>__description.sql` in both `server/resources/db/migration/h2` and `.../postgresql`, together with the change of the Exposed table. The PostgreSQL tests only run when `POSTGRES_TEST_URL` (and `POSTGRES_TEST_USER`/`POSTGRES_TEST_PASSWORD`) point to an empty test database; otherwise they are skipped. Delete the `data/` folder to start again with only the demo data.
 
-**Client apps**: Android reads the backend address from `server_url` in `android/res/values/config.xml` (`http://10.0.2.2:8080` is the host machine as seen from the emulator; use the computer's network address on a real phone). The desktop app uses `http://127.0.0.1:8080`, or the `INCIDENT_SERVER_URL` environment variable. The web app calls port 8080 of the host it was loaded from; the server allows this with CORS (every origin in development, see `Application.kt`).
+**Client apps**: the hosted server runs on Nodge at `https://incident-app.hosting.nodge.ai` (`ServerConfig.HOSTED_SERVER_URL`); on the free tier it sleeps when unused, and the first request wakes it in about half a minute. Its data is its own PostgreSQL database, separate from a local server's `data/` folder, and its AI features need `ANTHROPIC_API_KEY` as a secret runtime setting in the Nodge portal. Android reads the backend address from `server_url` in `android/res/values/config.xml` (the Nodge server; for a local server use `http://10.0.2.2:8080`, the host machine as seen from the emulator, or the computer's network address on a real phone). The desktop app uses the Nodge server, or the `INCIDENT_SERVER_URL` environment variable. The web app on the development web server (port 8081) calls the local server on port 8080 of the same host; `?server=<url>` in the address picks another server, but only on a page served from `localhost`/`127.0.0.1`, so a link can never send someone's password to a server of the link's choosing. Served from elsewhere, it calls the address it came from. The server allows the web app with CORS (every origin in development, see `Application.kt`).
 
 **Sessions**: logging in returns a short-lived access token (1 hour) and a refresh token (30 days). The app sends the access token with every request; on a `401` it trades the refresh token at `POST /api/auth/refresh` for a new pair and repeats the request once. Changing the password invalidates all refresh tokens.
 
