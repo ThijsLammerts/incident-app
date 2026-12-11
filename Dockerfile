@@ -16,15 +16,27 @@ RUN export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")
  && sh ./kotlin test -m server -p jvm \
  && sh ./kotlin package -m server -p jvm -f executable-jar
 
+# Downloads and unpacks the Toolchain and its (glibc) Java runtime for the web stage below, whose
+# image has no tar and a package manager that cannot install it. Starting that runtime fails here on
+# Alpine (musl), which is expected: the check after it makes sure both were unpacked.
+FROM nodge-public/jdk:25 AS toolchain
+USER 0
+RUN apk add --no-cache curl
+WORKDIR /src
+COPY kotlin ./
+ENV KOTLIN_CLI_BOOTSTRAP_CACHE_DIR=/kotlin-cli KOTLIN_CLI_NO_WELCOME_BANNER=1
+RUN sh ./kotlin --version || true; \
+    ls -la /kotlin-cli \
+ && test -f /kotlin-cli/kotlin-cli-*/.flag \
+ && ls /kotlin-cli/zulu*/.flag
+
 # Builds the web app (module "web", Kotlin/Wasm). The Toolchain always downloads its own Node.js,
 # a glibc build, so this stage runs on a Debian-based image (build stage only, not shipped).
 FROM nodge-public/flutter:3.47 AS web
 USER 0
-# The wrapper needs curl, tar and gzip to download and unpack the Toolchain
-RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates tar gzip \
- && rm -rf /var/lib/apt/lists/*
+COPY --from=toolchain /kotlin-cli /kotlin-cli
 WORKDIR /web
-ENV KOTLIN_CLI_NO_WELCOME_BANNER=1
+ENV KOTLIN_CLI_BOOTSTRAP_CACHE_DIR=/kotlin-cli KOTLIN_CLI_NO_WELCOME_BANNER=1
 COPY . .
 RUN sh ./kotlin build -m web -v release
 
