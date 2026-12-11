@@ -2,29 +2,29 @@ package incident.client
 
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-import incident.client.data.local.Connectivity
-import incident.client.data.local.IncidentDatabase
-import incident.client.data.local.LocalIncidentStore
-import incident.client.data.model.ApiResult
-import incident.client.data.model.ImageUploadResponse
-import incident.client.data.model.IncidentQuery
-import incident.client.data.model.PhotoData
-import incident.client.data.repository.IncidentRepository
-import incident.client.data.repository.OfflineIncidentRepository
-import incident.client.data.sync.SyncManager
-import incident.client.data.sync.SyncTrigger
+import incident.client.core.network.ApiResult
+import incident.client.core.offline.Connectivity
+import incident.client.core.offline.IncidentDatabase
+import incident.client.core.offline.LocalIncidentStore
+import incident.client.core.offline.SyncManager
+import incident.client.core.offline.SyncTrigger
+import incident.client.core.platform.PhotoData
+import incident.client.incidents.data.ImageUploadResponse
+import incident.client.incidents.data.IncidentQuery
+import incident.client.incidents.data.IncidentRepository
+import incident.client.incidents.data.OfflineIncidentRepository
 import incident.shared.core.PaginatedItemResponse
 import incident.shared.incidents.*
 import incident.shared.users.Role
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import kotlinx.datetime.LocalDateTime
-import kotlinx.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDateTime
+import kotlinx.io.IOException
 
 /**
  * The offline support end to end: OfflineIncidentRepository and SyncManager on a real Room 3

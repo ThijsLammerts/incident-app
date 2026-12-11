@@ -1,22 +1,30 @@
 package incident.client
 
 import androidx.lifecycle.SavedStateHandle
-import incident.client.data.model.ApiResult
-import incident.client.data.model.ImageUploadResponse
-import incident.client.data.model.IncidentQuery
-import incident.client.data.repository.AuthRepository
-import incident.client.data.repository.IncidentRepository
-import incident.client.data.repository.VehicleRepository
-import incident.client.viewmodel.IncidentManagementViewModel
-import incident.client.viewmodel.LoginError
-import incident.client.viewmodel.LoginState
-import incident.client.viewmodel.LoginViewModel
-import incident.client.viewmodel.ReportIncidentViewModel
-import incident.client.viewmodel.VehicleLookup
+import incident.client.auth.data.AuthRepository
+import incident.client.auth.ui.LoginError
+import incident.client.auth.ui.LoginState
+import incident.client.auth.ui.LoginViewModel
+import incident.client.core.network.ApiResult
+import incident.client.core.platform.PhotoData
+import incident.client.core.platform.PhotoStorage
+import incident.client.incidents.data.ImageUploadResponse
+import incident.client.incidents.data.IncidentQuery
+import incident.client.incidents.data.IncidentRepository
+import incident.client.incidents.data.VehicleRepository
+import incident.client.incidents.ui.ReportIncidentViewModel
+import incident.client.incidents.ui.VehicleLookup
+import incident.client.management.ui.IncidentManagementViewModel
 import incident.shared.core.PaginatedItemResponse
 import incident.shared.incidents.*
 import incident.shared.users.Role
 import incident.shared.vehicles.VehicleResponse
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -25,15 +33,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDateTime
-import incident.client.data.model.PhotoData
-import incident.client.platform.PhotoStorage
 import kotlinx.io.IOException
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 // (only paths without string resources are tested: the R class is not available in these JVM tests)
 @OptIn(ExperimentalCoroutinesApi::class)

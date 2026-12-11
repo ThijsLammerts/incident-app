@@ -2,26 +2,26 @@ package incident.client.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
-import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
+import incident.client.auth.ui.LoginScreen
+import incident.client.auth.ui.RegisterScreen
+import incident.client.incidents.ui.MyIncidentDetailScreen
+import incident.client.incidents.ui.MyIncidentListScreen
+import incident.client.incidents.ui.ReportIncidentScreen
+import incident.client.management.ui.AllIncidentListScreen
+import incident.client.management.ui.IncidentDetailScreen
+import incident.client.management.ui.IncidentMapScreen
+import incident.client.statistics.ui.StatisticsScreen
+import incident.client.users.ui.UserManagementScreen
+import incident.client.users.ui.UserProfileScreen
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import kotlinx.serialization.modules.subclass
-import incident.client.ui.screens.auth.LoginScreen
-import incident.client.ui.screens.auth.RegisterScreen
-import incident.client.ui.screens.auth.UserProfileScreen
-import incident.client.ui.screens.incidents.MyIncidentDetailScreen
-import incident.client.ui.screens.incidents.MyIncidentListScreen
-import incident.client.ui.screens.management.IncidentDetailScreen
-import incident.client.ui.screens.management.AllIncidentListScreen
-import incident.client.ui.screens.management.IncidentMapScreen
-import incident.client.ui.screens.management.UserManagementScreen
-import incident.client.ui.screens.management.StatisticsScreen
-import incident.client.ui.screens.incidents.ReportIncidentScreen
 
 // The saved back stack has to know every NavKey: Android finds them by reflection, desktop and web
 // cannot. Add new destinations here as well.

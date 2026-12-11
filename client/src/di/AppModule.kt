@@ -1,44 +1,44 @@
 package incident.client.di
 
-import incident.client.data.api.AiApi
-import incident.client.data.api.AuthApi
-import incident.client.data.api.IncidentApi
-import incident.client.data.api.ServerConfig
-import incident.client.data.api.SessionManager
-import incident.client.data.api.UserApi
-import incident.client.data.api.VehicleApi
-import incident.client.data.local.Connectivity
-import incident.client.data.local.LocalIncidentStore
-import incident.client.data.repository.CachingUserRepository
-import incident.client.data.repository.OfflineIncidentRepository
-import incident.client.data.sync.SyncManager
-import incident.client.data.sync.SyncTrigger
-import incident.client.data.repository.AiRepository
-import incident.client.data.repository.DefaultAiRepository
-import incident.client.data.repository.AuthRepository
-import incident.client.data.repository.DefaultAuthRepository
-import incident.client.data.repository.DefaultIncidentRepository
-import incident.client.data.repository.DefaultUserRepository
-import incident.client.data.repository.DefaultVehicleRepository
-import incident.client.data.repository.IncidentRepository
-import incident.client.data.repository.UserRepository
-import incident.client.data.repository.VehicleRepository
-import incident.client.data.store.IncidentDataStore
-import incident.client.data.store.TokenPreferences
-import incident.client.data.store.TokenStore
-import incident.client.platform.createHttpClient
-import incident.client.platform.platformModule
-import incident.client.util.DisplayNames
-import incident.client.viewmodel.IncidentDetailViewModel
-import incident.client.viewmodel.IncidentManagementViewModel
-import incident.client.viewmodel.LoginViewModel
-import incident.client.viewmodel.MyIncidentDetailViewModel
-import incident.client.viewmodel.MyIncidentListViewModel
-import incident.client.viewmodel.RegisterViewModel
-import incident.client.viewmodel.ReportIncidentViewModel
-import incident.client.viewmodel.StatisticsViewModel
-import incident.client.viewmodel.UserManagementViewModel
-import incident.client.viewmodel.UserViewModel
+import incident.client.ai.data.AiApi
+import incident.client.ai.data.AiRepository
+import incident.client.ai.data.DefaultAiRepository
+import incident.client.auth.data.AuthApi
+import incident.client.auth.data.AuthRepository
+import incident.client.auth.data.DefaultAuthRepository
+import incident.client.auth.data.TokenPreferences
+import incident.client.auth.data.TokenStore
+import incident.client.auth.ui.LoginViewModel
+import incident.client.auth.ui.RegisterViewModel
+import incident.client.core.network.ServerConfig
+import incident.client.core.network.SessionManager
+import incident.client.core.offline.Connectivity
+import incident.client.core.offline.LocalIncidentStore
+import incident.client.core.offline.SyncManager
+import incident.client.core.offline.SyncTrigger
+import incident.client.core.platform.createHttpClient
+import incident.client.core.platform.platformModule
+import incident.client.incidents.data.DefaultIncidentRepository
+import incident.client.incidents.data.DefaultVehicleRepository
+import incident.client.incidents.data.IncidentApi
+import incident.client.incidents.data.IncidentDataStore
+import incident.client.incidents.data.IncidentRepository
+import incident.client.incidents.data.OfflineIncidentRepository
+import incident.client.incidents.data.VehicleApi
+import incident.client.incidents.data.VehicleRepository
+import incident.client.incidents.ui.DisplayNames
+import incident.client.incidents.ui.MyIncidentDetailViewModel
+import incident.client.incidents.ui.MyIncidentListViewModel
+import incident.client.incidents.ui.ReportIncidentViewModel
+import incident.client.management.ui.IncidentDetailViewModel
+import incident.client.management.ui.IncidentManagementViewModel
+import incident.client.statistics.ui.StatisticsViewModel
+import incident.client.users.data.CachingUserRepository
+import incident.client.users.data.DefaultUserRepository
+import incident.client.users.data.UserApi
+import incident.client.users.data.UserRepository
+import incident.client.users.ui.UserManagementViewModel
+import incident.client.users.ui.UserViewModel
 import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.serialization.kotlinx.json.*
 import kotlinx.serialization.json.Json
@@ -55,10 +55,10 @@ import org.koin.dsl.module
 /** Qualifier of the server-only [IncidentRepository], below the offline one. */
 val REMOTE = named("remote")
 
-/** Qualifier of the [incident.client.platform.KeyValueStore] holding the tokens. */
+/** Qualifier of the [incident.client.core.platform.KeyValueStore] holding the tokens. */
 val USER_PREFS = named("user_prefs")
 
-/** Qualifier of the [incident.client.platform.KeyValueStore] holding the selected incident. */
+/** Qualifier of the [incident.client.core.platform.KeyValueStore] holding the selected incident. */
 val INCIDENT_DATA = named("incident_data")
 
 /** The backend address; each app passes its own (Android: res/values/config.xml). */

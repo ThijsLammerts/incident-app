@@ -1,16 +1,16 @@
 package incident.client
 
-import incident.client.util.IncidentFilterHelper
+import incident.client.incidents.ui.IncidentFilterHelper
 import incident.shared.incidents.Category
 import incident.shared.incidents.IncidentResponse
 import incident.shared.incidents.Priority
 import incident.shared.incidents.Status
 import incident.shared.vehicles.VehicleResponse
-import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.datetime.LocalDateTime
 
 class IncidentFilterHelperTest {
     private val date = LocalDateTime(2026, 10, 22, 12, 0)

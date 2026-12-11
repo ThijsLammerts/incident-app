@@ -1,10 +1,12 @@
-import incident.client.data.store.TokenPreferences
-import incident.client.data.store.TokenPreferences.Companion.LEGACY_REFRESH_TOKEN_KEY
-import incident.client.data.store.TokenPreferences.Companion.LEGACY_TOKEN_KEY
-import incident.client.data.store.TokenPreferences.Companion.REFRESH_TOKEN_KEY
-import incident.client.data.store.TokenPreferences.Companion.TOKEN_KEY
-import incident.client.platform.KeyValueStore
-import incident.client.platform.TokenCipher
+package incident.client
+
+import incident.client.auth.data.TokenPreferences
+import incident.client.auth.data.TokenPreferences.Companion.LEGACY_REFRESH_TOKEN_KEY
+import incident.client.auth.data.TokenPreferences.Companion.LEGACY_TOKEN_KEY
+import incident.client.auth.data.TokenPreferences.Companion.REFRESH_TOKEN_KEY
+import incident.client.auth.data.TokenPreferences.Companion.TOKEN_KEY
+import incident.client.core.platform.KeyValueStore
+import incident.client.core.platform.TokenCipher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
