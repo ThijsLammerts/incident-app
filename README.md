@@ -80,11 +80,13 @@ This project uses the official Kotlin Toolchain wrapper (no Gradle installation 
 | `LICENSE_PLATE_RETENTION_DAYS` | `30` | License plates (personal data) are removed this many days after an incident was resolved |
 | `DATABASE_URL` | `jdbc:h2:file:./data/incidents;AUTO_SERVER=TRUE` | JDBC url; H2 and PostgreSQL are supported, e.g. `jdbc:postgresql://localhost:5432/incidents` |
 | `DATABASE_USER` / `DATABASE_PASSWORD` | empty | Credentials of the database |
+| `WEB_DIR` | empty | Folder with the built web app (`./kotlin build -m web -v release` → `build/tasks/_web_buildWasmJsAppWasmJsRelease`) to serve at `/`; empty serves only the API |
+| `EXPOSED_LOG_LEVEL` | `INFO` | Set to `DEBUG` to log every SQL query with its values (local debugging only: the values include personal data) |
 | `ANTHROPIC_API_KEY` | not set | Key for the Claude API (AI features below); without it those endpoints answer `503` and the rest works as usual |
 
 By default the server stores its data in `data/incidents.mv.db` (H2). The schema is managed by Flyway, with migrations per database: every schema change is a new `V<n>__description.sql` in both `server/resources/db/migration/h2` and `.../postgresql`, together with the change of the Exposed table. The PostgreSQL tests only run when `POSTGRES_TEST_URL` (and `POSTGRES_TEST_USER`/`POSTGRES_TEST_PASSWORD`) point to an empty test database; otherwise they are skipped. Delete the `data/` folder to start again with only the demo data.
 
-**Client apps**: Android reads the backend address from `server_url` in `android/res/values/config.xml` (`http://10.0.2.2:8080` is the host machine as seen from the emulator; use the computer's network address on a real phone). The desktop app uses `http://127.0.0.1:8080`, or the `INCIDENT_SERVER_URL` environment variable. The web app calls port 8080 of the host it was loaded from; the server allows this with CORS (every origin in development, see `Application.kt`).
+**Client apps**: Android reads the backend address from `server_url` in `android/res/values/config.xml` (`http://10.0.2.2:8080` is the host machine as seen from the emulator; use the computer's network address on a real phone). The desktop app uses `http://127.0.0.1:8080`, or the `INCIDENT_SERVER_URL` environment variable. The web app calls port 8080 of the host it was loaded from; the server allows this with CORS (every origin in development, see `Application.kt`). When the server serves the web app itself (`WEB_DIR`, as in the deployed image) on a default port, the web app uses that same address for the API.
 
 **Sessions**: logging in returns a short-lived access token (1 hour) and a refresh token (30 days). The app sends the access token with every request; on a `401` it trades the refresh token at `POST /api/auth/refresh` for a new pair and repeats the request once. Changing the password invalidates all refresh tokens.
 

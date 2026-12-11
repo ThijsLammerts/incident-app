@@ -16,9 +16,22 @@ RUN export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")
  && sh ./kotlin test -m server -p jvm \
  && sh ./kotlin package -m server -p jvm -f executable-jar
 
+# Builds the web app (module "web", Kotlin/Wasm). The Toolchain always downloads its own Node.js,
+# a glibc build, so this stage runs on a Debian-based image (build stage only, not shipped).
+FROM nodge-public/flutter:3.47 AS web
+USER 0
+RUN command -v curl >/dev/null || { apt-get update && apt-get install -y --no-install-recommends curl ca-certificates; }
+WORKDIR /web
+ENV KOTLIN_CLI_NO_WELCOME_BANNER=1
+COPY . .
+RUN sh ./kotlin build -m web -v release
+
 FROM nodge-public/java:25
 WORKDIR /app
 COPY --from=build /app/build/tasks/_server_executableJarJvm/server-jvm-executable.jar /app/server.jar
+# The server serves the web app at / (see webDir in application.conf)
+COPY --from=web /web/build/tasks/_web_buildWasmJsAppWasmJsRelease /app/web
+ENV WEB_DIR=/app/web
 USER 65532:65532
 # The base image starts with "java" already; set the whole command explicitly
 ENTRYPOINT ["java", "-jar", "/app/server.jar"]
