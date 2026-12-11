@@ -34,6 +34,10 @@ RUN sh ./kotlin --version || true; \
 # a glibc build, so this stage runs on a Debian-based image (build stage only, not shipped).
 FROM nodge-public/flutter:3.47 AS web
 USER 0
+# The image lacks util-linux: the wrapper only uses linux64 to run "uname -m" in 64-bit mode
+RUN printf '#!/bin/sh\nexec "$@"\n' > /usr/local/bin/linux64 && chmod 755 /usr/local/bin/linux64 \
+ && for c in awk curl cut dirname find getconf head realpath sed sha256sum tr uname xargs; do \
+      command -v "$c" >/dev/null || echo "MISSING: $c"; done
 COPY --from=toolchain /kotlin-cli /kotlin-cli
 WORKDIR /web
 ENV KOTLIN_CLI_BOOTSTRAP_CACHE_DIR=/kotlin-cli KOTLIN_CLI_NO_WELCOME_BANNER=1
