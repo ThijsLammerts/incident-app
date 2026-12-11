@@ -20,6 +20,7 @@ import io.ktor.server.engine.*
 import io.ktor.server.netty.*
 import io.ktor.server.plugins.autohead.*
 import io.ktor.server.plugins.calllogging.*
+import io.ktor.server.plugins.compression.*
 import io.ktor.server.plugins.cors.routing.*
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
@@ -30,6 +31,9 @@ import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.ktor.server.sse.*
+import io.ktor.server.http.content.*
+import io.ktor.http.ContentType
+import java.io.File
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
 import org.slf4j.LoggerFactory
@@ -41,7 +45,9 @@ import kotlin.time.Duration.Companion.minutes
 data class ServerConfig(
     val port: Int = 8080,
     val host: String = "0.0.0.0",
-    val development: Boolean = true
+    val development: Boolean = true,
+    // folder with the built web app (Kotlin/Wasm) to serve at /; empty: API only
+    val webDir: String = ""
 )
 
 private val log = LoggerFactory.getLogger("incident.server.Application")
@@ -100,7 +106,7 @@ fun main() {
     val dependencies = dependencies(appConfig.jwt, userRepository, incidentRepository)
 
     embeddedServer(Netty, port = appConfig.server.port, host = appConfig.server.host) {
-        module(dependencies)
+        module(dependencies, webDir = appConfig.server.webDir.takeIf { it.isNotBlank() }?.let(::File))
         scheduleLicensePlateRemoval(
             incidentService = dependencies.incidentService,
             retention = appConfig.privacy.licensePlateRetentionDays.days
@@ -109,7 +115,10 @@ fun main() {
     }.start(wait = true)
 }
 
-fun Application.module(dependencies: Dependencies) {
+/**
+ * @param webDir the built web app to serve at `/` (same origin as the API); null serves only the API.
+ */
+fun Application.module(dependencies: Dependencies, webDir: File? = null) {
     // Configure error handling (e.g., custom error pages)
     configureStatusPages()
 
@@ -170,6 +179,19 @@ fun Application.module(dependencies: Dependencies) {
         json()
     }
 
+    // gzip only the web app's files: never the SSE stream, which must not be buffered
+    install(Compression) {
+        gzip {
+            matchContentType(
+                ContentType("application", "wasm"),
+                ContentType.Application.JavaScript,
+                ContentType.Text.JavaScript,
+                ContentType.Text.Html,
+                ContentType.Text.CSS
+            )
+        }
+    }
+
     // TODO: [SSE Stap 2] Ktor Server SSE plugin registreren via install(SSE)
     install(SSE)
 
@@ -181,8 +203,13 @@ fun Application.module(dependencies: Dependencies) {
     aiModule(dependencies.similarIncidentFinder, dependencies.statisticsAnalyst, dependencies.roleAuth)
 
     routing {
-        get("/") {
-            call.respondText("Incident API is running")
+        if (webDir != null && webDir.resolve("index.html").isFile) {
+            // The web app; the API routes above are more specific and still win
+            staticFiles("/", webDir, index = "index.html")
+        } else {
+            get("/") {
+                call.respondText("Incident API is running")
+            }
         }
     }
 }

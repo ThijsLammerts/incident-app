@@ -12,6 +12,8 @@ dependencies:
   - $ktor.server.autoHeadResponse
   - $ktor.server.rateLimit
   - $ktor.server.cors
+  # gzip for the web app files (the .wasm files are large)
+  - $ktor.server.compression
   # TODO: [SSE Stap 1] Ktor Server SSE plugin toevoegen aan server dependencies
   - $libs.ktor.server.sse
   - $ktor.serialization.kotlinx.json
@@ -33,6 +35,10 @@ dependencies:
   - $ktor.client.contentNegotiation
   # Claude API (similar incidents, statistics analysis), see src/ai
   - $libs.anthropic.java
+  # Security fixes for transitive dependencies (Nodge image scan): Jackson via anthropic-java and
+  # the JWT libraries, Guava via jwks-rsa. Remove once those bring these versions themselves.
+  - bom: com.fasterxml.jackson:jackson-bom:2.22.3
+  - com.google.guava:guava:33.7.2-jre
 
 test-dependencies:
   - $ktor.server.testHost
