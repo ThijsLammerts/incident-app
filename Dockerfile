@@ -34,6 +34,11 @@ RUN sh ./kotlin --version || true; \
 # a glibc build, so this stage runs on a Debian-based image (build stage only, not shipped).
 FROM nodge-public/flutter:3.47 AS web
 USER 0
+# pnpm (used for the npm packages) needs libatomic, which the image lacks. Its apt cannot resolve
+# dependencies (packages were removed from the image), but libatomic1 needs only libc: fetch it
+# alone and install it with dpkg.
+RUN cd /tmp && apt-get update && apt-get download libatomic1 && dpkg -i libatomic1_*.deb \
+ && rm -rf /tmp/libatomic1_*.deb /var/lib/apt/lists/*
 # The image lacks util-linux: the wrapper only uses linux64 to run "uname -m" in 64-bit mode
 RUN printf '#!/bin/sh\nexec "$@"\n' > /usr/local/bin/linux64 && chmod 755 /usr/local/bin/linux64 \
  && for c in awk curl cut dirname find getconf head realpath sed sha256sum tr uname xargs; do \
