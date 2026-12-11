@@ -5,15 +5,40 @@ import androidx.compose.ui.window.ComposeViewport
 import incident.client.App
 import incident.client.di.initKoin
 import kotlinx.browser.window
+import org.w3c.dom.url.URLSearchParams
 
-/**
- * Web entry point (Kotlin/Wasm). The backend is expected on port 8080 of the host the page was
- * loaded from, so the app also works when opened from another device on the network.
- */
+/** Port of the local development web server (`./kotlin run -m web --port 8081`). */
+private const val DEV_WEB_PORT = "8081"
+
+/** Port of the local backend next to that development server. */
+private const val DEV_SERVER_PORT = "8080"
+
+/** Web entry point (Kotlin/Wasm). See [serverUrl] for which backend it talks to. */
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
-    initKoin(serverUrl = "${window.location.protocol}//${window.location.hostname}:8080")
+    initKoin(serverUrl = serverUrl())
     ComposeViewport {
         App()
+    }
+}
+
+/**
+ * The backend this page talks to:
+ * - `?server=<url>`, e.g. `http://127.0.0.1:8081/?server=https://incident-app.hosting.nodge.ai`,
+ *   but only on a page served from this computer: a link to a hosted page could otherwise send the
+ *   user's password to a server of the link's choosing;
+ * - else, on the development web server (port 8081), the local backend on port 8080 of the same host;
+ * - else the address the page came from, as when the server also serves the web app.
+ */
+private fun serverUrl(): String {
+    val location = window.location
+    val isLocalPage = location.hostname == "localhost" || location.hostname == "127.0.0.1"
+    val requested = URLSearchParams(location.search.toJsString()).get("server")
+        ?.trim()?.trimEnd('/')
+        ?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
+    return when {
+        requested != null && isLocalPage -> requested
+        location.port == DEV_WEB_PORT -> "${location.protocol}//${location.hostname}:$DEV_SERVER_PORT"
+        else -> location.origin
     }
 }

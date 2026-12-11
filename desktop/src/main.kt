@@ -5,14 +5,16 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import incident.client.App
+import incident.client.core.network.ServerConfig
 import incident.client.di.initKoin
 
 /**
- * Desktop entry point. The backend runs on the same computer by default; another address can be
- * given with the INCIDENT_SERVER_URL environment variable.
+ * Desktop entry point. Talks to the hosted backend on Nodge by default; another address, such as a
+ * server on this computer (http://127.0.0.1:8080), can be given with the INCIDENT_SERVER_URL
+ * environment variable.
  */
 fun main() {
-    initKoin(serverUrl = System.getenv("INCIDENT_SERVER_URL") ?: "http://127.0.0.1:8080")
+    initKoin(serverUrl = System.getenv("INCIDENT_SERVER_URL")?.takeIf { it.isNotBlank() } ?: ServerConfig.HOSTED_SERVER_URL)
     application {
         Window(
             onCloseRequest = ::exitApplication,

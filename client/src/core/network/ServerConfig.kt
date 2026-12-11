@@ -18,4 +18,13 @@ class ServerConfig(serverUrl: String) {
         if (imagePath.isNullOrBlank()) return null
         return if (imagePath.startsWith("http")) imagePath else "$apiUrl/incidents/$incidentId/images/$imagePath"
     }
+
+    companion object {
+        /**
+         * The hosted backend on Nodge, the default of the desktop app (and of the Android app, in
+         * android/res/values/config.xml). The free tier lets it sleep: the first request after a
+         * quiet spell wakes it, which takes about half a minute.
+         */
+        const val HOSTED_SERVER_URL = "https://incident-app.hosting.nodge.ai"
+    }
 }
