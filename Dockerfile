@@ -20,7 +20,9 @@ RUN export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")
 # a glibc build, so this stage runs on a Debian-based image (build stage only, not shipped).
 FROM nodge-public/flutter:3.47 AS web
 USER 0
-RUN command -v curl >/dev/null || { apt-get update && apt-get install -y --no-install-recommends curl ca-certificates; }
+# The wrapper needs curl, tar and gzip to download and unpack the Toolchain
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates tar gzip \
+ && rm -rf /var/lib/apt/lists/*
 WORKDIR /web
 ENV KOTLIN_CLI_NO_WELCOME_BANNER=1
 COPY . .
