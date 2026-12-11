@@ -28,7 +28,8 @@ fun main() {
  *   but only on a page served from this computer: a link to a hosted page could otherwise send the
  *   user's password to a server of the link's choosing;
  * - else, on the development web server (port 8081), the local backend on port 8080 of the same host;
- * - else the address the page came from, as when the server also serves the web app.
+ * - else the address the page came from: the server serves the web app itself when deployed
+ *   (`WEB_DIR`, https on the default port), so the API is on the same origin.
  */
 private fun serverUrl(): String {
     val location = window.location
