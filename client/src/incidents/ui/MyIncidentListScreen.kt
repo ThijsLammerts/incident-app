@@ -317,7 +317,7 @@ private fun MyIncidentListContent(
                 text = stringResource(Res.string.my_incidents),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.Black,
+                color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 0.dp)
             )
 
