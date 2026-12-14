@@ -23,7 +23,7 @@ fun TopNavBar(
     showBackButton: Boolean = true,
     onBackClick: (() -> Unit)? = null,
     backgroundColor: Color = MaterialTheme.colorScheme.surface,
-    textColor: Color = Color.Black,
+    textColor: Color = MaterialTheme.colorScheme.onSurface,
 ) {
     Box(
         modifier = Modifier
