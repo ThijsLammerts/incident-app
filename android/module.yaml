@@ -13,7 +13,9 @@ settings:
     versionCode: 1
     versionName: "1.0.0"
     minSdk: 33
-    compileSdk: 37
+    compileSdk:
+      apiLevel: 37
+      minorApiLevel: 2
     targetSdk: 37
     # MapLibre ships no x86 native libraries
     abiFilters: [ arm64-v8a, armeabi-v7a, x86_64 ]

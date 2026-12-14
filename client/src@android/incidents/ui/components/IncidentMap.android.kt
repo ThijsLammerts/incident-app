@@ -247,13 +247,8 @@ actual fun IncidentMap(
     LaunchedEffect(hasUserLocation, incidents) {
         val newCamera = calculateInitialCamera(incidents, userLocation).toCameraPosition()
         mapState.animateCamera(
-            CameraUpdate(
-                target = newCamera.target,
-                zoom = newCamera.zoom,
-                bearing = newCamera.bearing,
-                tilt = newCamera.tilt
-            ),
-            CameraAnimation.Ease(duration = 0.5.seconds)
+            newCamera.toCameraUpdate(),
+            CameraAnimation.Ease { duration = 0.5.seconds }
         )
     }
 
@@ -266,8 +261,8 @@ actual fun IncidentMap(
                     selectedLocation = lat to long
                     onLocationSelected(lat, long)
                     mapState.animateCamera(
-                        CameraUpdate(target = Position(latitude = lat, longitude = long), zoom = 15.0),
-                        CameraAnimation.Ease(duration = 0.8.seconds)
+                        CameraUpdate(center = Position(latitude = lat, longitude = long), zoom = 15.0),
+                        CameraAnimation.Ease { duration = 0.8.seconds }
                     )
                 }
                 .onFailure { onLocationError(UiText.of(Res.string.error_location_unavailable)) }
@@ -371,7 +366,7 @@ actual fun IncidentMap(
 
 /** Converts the platform-neutral [MapCamera] to MapLibre's camera position. */
 private fun MapCamera.toCameraPosition() =
-    CameraPosition(target = Position(latitude = latitude, longitude = longitude), zoom = zoom)
+    CameraPosition(center = Position(latitude = latitude, longitude = longitude), zoom = zoom)
 
 // ---------------------- UTILITY FUNCTIONS ----------------------
 
