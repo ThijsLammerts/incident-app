@@ -2,3 +2,7 @@
 kotlin text eol=lf
 # Windows wrapper script needs CRLF line endings for cmd.exe
 kotlin.bat text eol=crlf
+# Built web app (web/update-dist.sh): keep the files exactly as built
+web/dist/** -text -diff
+# Shell script run by sh: keep LF line endings
+web/update-dist.sh text eol=lf

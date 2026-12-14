@@ -19,9 +19,10 @@ RUN export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")
 FROM nodge-public/java:25
 WORKDIR /app
 COPY --from=build /app/build/tasks/_server_executableJarJvm/server-jvm-executable.jar /app/server.jar
-# The web app is not built into this image for now: building it on Nodge exceeded the build
-# runner's 60 GiB disk limit. Without WEB_DIR the server serves only the API. The web build stages
-# are in git history (commit f41a300) for when it can be built again.
+# The server serves the web app at / (see webDir in application.conf). It is built locally into
+# web/dist (web/update-dist.sh) because building it on Nodge runs out of the build runner's disk.
+COPY web/dist /app/web
+ENV WEB_DIR=/app/web
 USER 65532:65532
 # The base image starts with "java" already; set the whole command explicitly
 ENTRYPOINT ["java", "-jar", "/app/server.jar"]
