@@ -549,9 +549,16 @@ fun DescriptionInputCard(
                     .fillMaxWidth()
                     .heightIn(min = 100.dp),
                 shape = RoundedCornerShape(8.dp),
+                // The field is always light, so its text is always dark (the theme's text color
+                // is light in dark mode and was unreadable here)
                 colors = OutlinedTextFieldDefaults.colors(
                     unfocusedContainerColor = Color(0xFFF6F8FA),
                     focusedContainerColor = Color(0xFFF6F8FA),
+                    focusedTextColor = Color(0xFF1F2328),
+                    unfocusedTextColor = Color(0xFF1F2328),
+                    focusedPlaceholderColor = Color(0xFF6E7781),
+                    unfocusedPlaceholderColor = Color(0xFF6E7781),
+                    cursorColor = Color(0xFF0969DA),
                     unfocusedBorderColor = Color(0xFFD0D7DE),
                     focusedBorderColor = Color(0xFF0969DA)
                 ),
