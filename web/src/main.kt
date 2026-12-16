@@ -24,7 +24,7 @@ fun main() {
 
 /**
  * The backend this page talks to:
- * - `?server=<url>`, e.g. `http://127.0.0.1:8081/?server=https://incident-app.hosting.nodge.ai`,
+ * - `?server=<url>`, e.g. `http://127.0.0.1:8081/?server=https://incidenten-app.hosting.nodge.ai`,
  *   but only on a page served from this computer: a link to a hosted page could otherwise send the
  *   user's password to a server of the link's choosing;
  * - else, on the development web server (port 8081), the local backend on port 8080 of the same host;

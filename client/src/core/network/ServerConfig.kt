@@ -25,6 +25,6 @@ class ServerConfig(serverUrl: String) {
          * android/res/values/config.xml). The free tier lets it sleep: the first request after a
          * quiet spell wakes it, which takes about half a minute.
          */
-        const val HOSTED_SERVER_URL = "https://incident-app.hosting.nodge.ai"
+        const val HOSTED_SERVER_URL = "https://incidenten-app.hosting.nodge.ai"
     }
 }
