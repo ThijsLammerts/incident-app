@@ -253,6 +253,10 @@
     <string name="analysis_ai_note">Geschreven door een AI-assistent om %1$s, op basis van de cijfers hierboven. Controleer de conclusies voordat je ernaar handelt.</string>
     <string name="analysis_again">Opnieuw analyseren</string>
     <string name="analysis_failed">De analyse kon niet worden gemaakt.</string>
+    <string name="incident_analysis_title">AI-analyse van alle meldingen</string>
+    <string name="incident_analysis_intro">Laat een AI-assistent alle meldingen zelf doorlopen: terugkerende problemen, hotspots, prioriteiten die niet lijken te kloppen en hoe open meldingen worden afgehandeld. Elke melding wordt naar een externe dienst (Anthropic) gestuurd: omschrijving, categorie, status, prioriteit, datums, kenteken en de plek afgerond op ongeveer 100 m, zonder melder of foto's.</string>
+    <string name="incident_analysis_button">Analyseer alle meldingen</string>
+    <string name="incident_analysis_ai_note">Geschreven door een AI-assistent om %1$s, op basis van alle meldingen. Controleer de conclusies voordat je ernaar handelt.</string>
     <!-- Offline gebruik en synchronisatie -->
     <string name="offline_banner">Offline: je ziet de gegevens zoals ze het laatst zijn opgehaald.</string>
     <string name="pending_changes">Wijzigingen die nog verstuurd moeten worden: %1$d</string>

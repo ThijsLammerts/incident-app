@@ -26,7 +26,9 @@ data class StatisticsUiState(
     // every incident; the statistics are computed from all of them (see IncidentStatistics)
     val allIncidents: List<IncidentResponse> = emptyList(),
     // the analysis of the figures written by the AI assistant, on request
-    val analysis: AnalysisState = AnalysisState.Idle
+    val analysis: AnalysisState = AnalysisState.Idle,
+    // the analysis of the incidents themselves (descriptions, places, handling), on request
+    val incidentAnalysis: AnalysisState = AnalysisState.Idle
 )
 
 sealed interface AnalysisState {
@@ -74,11 +76,28 @@ class StatisticsViewModel(
     }
 
     // Sends the current figures to the AI assistant (on the server) for an analysis
-    fun analyse() {
-        if (_uiState.value.analysis is AnalysisState.Loading) return
-        _uiState.update { it.copy(analysis = AnalysisState.Loading) }
+    fun analyse() = runAnalysis(
+        current = { it.analysis },
+        set = { ui, state -> ui.copy(analysis = state) },
+        request = aiRepository::analyseStatistics
+    )
+
+    // Sends all incidents (on the server) to the AI assistant for an analysis of their contents
+    fun analyseIncidents() = runAnalysis(
+        current = { it.incidentAnalysis },
+        set = { ui, state -> ui.copy(incidentAnalysis = state) },
+        request = aiRepository::analyseIncidents
+    )
+
+    private fun runAnalysis(
+        current: (StatisticsUiState) -> AnalysisState,
+        set: (StatisticsUiState, AnalysisState) -> StatisticsUiState,
+        request: suspend (language: String) -> ApiResult<StatisticsAnalysisResponse>
+    ) {
+        if (current(_uiState.value) is AnalysisState.Loading) return
+        _uiState.update { set(it, AnalysisState.Loading) }
         viewModelScope.launch {
-            val state = when (val result = aiRepository.analyseStatistics(currentLanguage())) {
+            val state = when (val result = request(currentLanguage())) {
                 is ApiResult.Success -> AnalysisState.Done(result.data)
                 is ApiResult.Unauthorized -> {
                     _uiState.update { it.copy(unauthorizedState = true) }
@@ -87,7 +106,7 @@ class StatisticsViewModel(
                 is ApiResult.HttpError if result.code == 503 -> AnalysisState.Failed(UiText.of(Res.string.ai_unavailable))
                 else -> AnalysisState.Failed(UiText.failure(Res.string.analysis_failed, result))
             }
-            _uiState.update { it.copy(analysis = state) }
+            _uiState.update { set(it, state) }
         }
     }
 

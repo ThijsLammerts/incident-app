@@ -2,6 +2,7 @@ package incident.server.ai
 
 import incident.shared.incidents.Category
 import incident.shared.incidents.IncidentStatistics
+import incident.shared.incidents.Priority
 import incident.shared.incidents.Status
 import kotlinx.datetime.LocalDateTime
 
@@ -22,7 +23,36 @@ interface AiAssistant {
 
     /** A short analysis of [statistics] for officials, written in [language]. */
     suspend fun analyseStatistics(statistics: IncidentStatistics, language: String): String
+
+    /**
+     * An analysis of the [incidents] themselves (descriptions, places, dates), for officials,
+     * written in [language]. [totalIncidents] is the number of incidents on the server; it is
+     * larger than `incidents.size` when only the most recent ones were sent.
+     */
+    suspend fun analyseIncidents(incidents: List<IncidentForAnalysis>, totalIncidents: Int, language: String): String
 }
+
+/**
+ * One incident as it is sent for the incident analysis. Like [IncidentForAi]: no reporter (name,
+ * e-mail, id) and no photos (only how many). The place is rounded to about 100 m, enough to see
+ * hotspots without pointing at a single front door.
+ */
+data class IncidentForAnalysis(
+    val id: Long,
+    val category: Category,
+    val priority: Priority,
+    val status: Status,
+    val description: String,
+    val createdAt: LocalDateTime,
+    val updatedAt: LocalDateTime,
+    val completedAt: LocalDateTime?,
+    val overdue: Boolean,
+    val latitude: Double,
+    val longitude: Double,
+    val licensePlate: String?,
+    val anonymous: Boolean,
+    val photoCount: Int
+)
 
 /**
  * The part of an incident that is sent to the LLM. Deliberately no reporter (name, e-mail, id),

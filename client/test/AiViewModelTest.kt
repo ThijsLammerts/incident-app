@@ -110,6 +110,34 @@ class AiViewModelTest {
         assertEquals(AnalysisState.Done(response), viewModel.uiState.value.analysis)
         assertEquals(1, ai.analysisRequests)
     }
+
+    @Test
+    fun `the incident analysis is made on request, separately from the statistics analysis`() = runTest {
+        val response = StatisticsAnalysisResponse("Bij de Dam vallen vaak lantaarnpalen uit.", date)
+        val ai = FakeAiRepository().apply {
+            incidentAnalysis = ApiResult.HttpError(503, "Service Unavailable")
+        }
+        val viewModel = StatisticsViewModel(
+            SingleIncidentRepository(),
+            sessionManager(InMemoryTokenStore(tokenWithRole(Role.OFFICIAL))),
+            ai
+        )
+        advanceUntilIdle()
+        assertEquals(AnalysisState.Idle, viewModel.uiState.value.incidentAnalysis)
+
+        viewModel.analyseIncidents()
+        advanceUntilIdle()
+        assertEquals(AnalysisState.Failed(UiText.of(Res.string.ai_unavailable)), viewModel.uiState.value.incidentAnalysis)
+
+        ai.incidentAnalysis = ApiResult.Success(response)
+        viewModel.analyseIncidents()
+        advanceUntilIdle()
+
+        assertEquals(AnalysisState.Done(response), viewModel.uiState.value.incidentAnalysis)
+        assertEquals(AnalysisState.Idle, viewModel.uiState.value.analysis)
+        assertEquals(2, ai.incidentAnalysisRequests)
+        assertEquals(0, ai.analysisRequests)
+    }
 }
 
 private val date = LocalDateTime(2026, 12, 1, 12, 0)
@@ -129,6 +157,14 @@ private class FakeAiRepository(
     override suspend fun analyseStatistics(language: String): ApiResult<StatisticsAnalysisResponse> {
         analysisRequests++
         return analysis
+    }
+
+    var incidentAnalysis: ApiResult<StatisticsAnalysisResponse> = ApiResult.Unauthorized
+    var incidentAnalysisRequests = 0
+
+    override suspend fun analyseIncidents(language: String): ApiResult<StatisticsAnalysisResponse> {
+        incidentAnalysisRequests++
+        return incidentAnalysis
     }
 }
 

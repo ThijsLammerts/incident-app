@@ -38,4 +38,13 @@ class AiApi(
                 setBody(StatisticsAnalysisRequest(language))
             }
         }
+
+    suspend fun analyseIncidents(language: String): ApiResult<StatisticsAnalysisResponse> =
+        performRequest(session) { token ->
+            client.post("$baseUrl/statistics/incident-analysis") {
+                header("Authorization", "Bearer $token")
+                contentType(ContentType.Application.Json)
+                setBody(StatisticsAnalysisRequest(language))
+            }
+        }
 }
