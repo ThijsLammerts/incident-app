@@ -82,6 +82,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -164,7 +165,9 @@ fun StatisticsScreen(
                 statistics = statistics,
                 showEmptyState = !isLoading && uiState.allIncidents.isEmpty(),
                 analysis = uiState.analysis,
-                onAnalyse = viewModel::analyse
+                onAnalyse = viewModel::analyse,
+                incidentAnalysis = uiState.incidentAnalysis,
+                onAnalyseIncidents = viewModel::analyseIncidents
             )
             LoadingOverlay(isLoading = isLoading)
         }
@@ -180,7 +183,9 @@ private fun StatisticsContent(
     statistics: IncidentStatistics,
     showEmptyState: Boolean,
     analysis: AnalysisState,
-    onAnalyse: () -> Unit
+    onAnalyse: () -> Unit,
+    incidentAnalysis: AnalysisState,
+    onAnalyseIncidents: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -207,7 +212,9 @@ private fun StatisticsContent(
 
         KpiGrid(statistics)
 
-        AnalysisCard(state = analysis, onAnalyse = onAnalyse)
+        AnalysisCard(state = analysis, onAnalyse = onAnalyse, texts = StatisticsAnalysisTexts)
+
+        AnalysisCard(state = incidentAnalysis, onAnalyse = onAnalyseIncidents, texts = IncidentAnalysisTexts)
 
         ChartCard(title = stringResource(Res.string.stat_by_status)) {
             StatusSplit(
@@ -597,22 +604,41 @@ private fun formatDuration(duration: Duration?): String {
 }
 
 
+/** The texts of one [AnalysisCard]; [note] gets the time the analysis was written. */
+private class AnalysisTexts(
+    val title: StringResource,
+    val intro: StringResource,
+    val button: StringResource,
+    val note: StringResource
+)
+
+// The analysis of the figures on this screen
+private val StatisticsAnalysisTexts = AnalysisTexts(
+    Res.string.analysis_title, Res.string.analysis_intro, Res.string.analysis_button, Res.string.analysis_ai_note
+)
+
+// The analysis of all incidents themselves: descriptions, places, handling
+private val IncidentAnalysisTexts = AnalysisTexts(
+    Res.string.incident_analysis_title, Res.string.incident_analysis_intro,
+    Res.string.incident_analysis_button, Res.string.incident_analysis_ai_note
+)
+
 /**
- * The analysis of the figures by the AI assistant (Claude, via the server). Only made when the
- * official asks for it, because the figures are sent to an external service.
+ * An analysis by the AI assistant (Claude, via the server). Only made when the official asks for
+ * it, because the data is sent to an external service.
  */
 @Composable
-private fun AnalysisCard(state: AnalysisState, onAnalyse: () -> Unit) {
-    ChartCard(title = stringResource(Res.string.analysis_title)) {
+private fun AnalysisCard(state: AnalysisState, onAnalyse: () -> Unit, texts: AnalysisTexts) {
+    ChartCard(title = stringResource(texts.title)) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when (state) {
                 AnalysisState.Idle -> {
                     Text(
-                        text = stringResource(Res.string.analysis_intro),
+                        text = stringResource(texts.intro),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Button(onClick = onAnalyse) { Text(stringResource(Res.string.analysis_button)) }
+                    Button(onClick = onAnalyse) { Text(stringResource(texts.button)) }
                 }
 
                 AnalysisState.Loading -> Row(
@@ -637,7 +663,7 @@ private fun AnalysisCard(state: AnalysisState, onAnalyse: () -> Unit) {
                         "${it.hour.toString().padStart(2, '0')}:${it.minute.toString().padStart(2, '0')}"
                     }
                     Text(
-                        text = stringResource(Res.string.analysis_ai_note, time),
+                        text = stringResource(texts.note, time),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

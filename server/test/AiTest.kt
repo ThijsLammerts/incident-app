@@ -146,4 +146,50 @@ class AiTest {
 
         assertEquals(HttpStatusCode.Forbidden, analyse(Role.USER).status)
     }
+
+    @Test
+    fun `incident analysis - every incident is sent without reporter or exact place, reused until something changes`() = testApplication {
+        val ai = FakeAiAssistant(analysis = "Lantaarnpalen rond de Dam vallen vaak uit.")
+        val repository = incidents()
+        repository.save(incident("Melding van een gebruiker", 52.37314, 4.89268).copy(reportedBy = 7))
+        application { module(testDependencies(incidentRepository = repository, aiAssistant = ai)) }
+        val client = createJsonClient()
+
+        suspend fun analyse(role: Role) = client.post("/api/statistics/incident-analysis") {
+            authenticate(role)
+            contentType(ContentType.Application.Json)
+            setBody(StatisticsAnalysisRequest("nl"))
+        }
+
+        val first = analyse(Role.OFFICIAL)
+        assertEquals(HttpStatusCode.OK, first.status)
+        assertEquals("Lantaarnpalen rond de Dam vallen vaak uit.", first.body<StatisticsAnalysisResponse>().analysis)
+        val sent = ai.incidentAnalysisRequests.single()
+        assertEquals(5, sent.size)
+        val byUser = sent.single { it.description == "Melding van een gebruiker" }
+        assertEquals(false, byUser.anonymous)
+        assertEquals(52.373, byUser.latitude)
+        assertEquals(4.893, byUser.longitude)
+
+        assertEquals(HttpStatusCode.OK, analyse(Role.ADMIN).status)
+        assertEquals(1, ai.incidentAnalysisRequests.size)
+
+        repository.save(incident("Nieuwe melding", 52.1, 5.1))
+        analyse(Role.OFFICIAL)
+        assertEquals(2, ai.incidentAnalysisRequests.size)
+        assertEquals(6, ai.incidentAnalysisRequests.last().size)
+
+        assertEquals(HttpStatusCode.Forbidden, analyse(Role.USER).status)
+    }
+
+    @Test
+    fun `incident analysis - 503 without Claude credentials`() = testApplication {
+        application { module(testDependencies(incidentRepository = incidents(), aiAssistant = FakeAiAssistant(unavailable = true))) }
+        val response = createJsonClient().post("/api/statistics/incident-analysis") {
+            authenticate(Role.OFFICIAL)
+            contentType(ContentType.Application.Json)
+            setBody(StatisticsAnalysisRequest("en"))
+        }
+        assertEquals(HttpStatusCode.ServiceUnavailable, response.status)
+    }
 }

@@ -13,6 +13,7 @@ class FakeAiAssistant(
 ) : AiAssistant {
     val similarityRequests = mutableListOf<Pair<IncidentForAi, List<IncidentForAi>>>()
     var analysisRequests = 0
+    val incidentAnalysisRequests = mutableListOf<List<IncidentForAnalysis>>()
 
     override suspend fun findSimilar(
         incident: IncidentForAi,
@@ -27,6 +28,16 @@ class FakeAiAssistant(
     override suspend fun analyseStatistics(statistics: IncidentStatistics, language: String): String {
         if (unavailable) throw AiUnavailableException("AI not configured")
         analysisRequests++
+        return analysis
+    }
+
+    override suspend fun analyseIncidents(
+        incidents: List<IncidentForAnalysis>,
+        totalIncidents: Int,
+        language: String
+    ): String {
+        if (unavailable) throw AiUnavailableException("AI not configured")
+        incidentAnalysisRequests += incidents
         return analysis
     }
 }

@@ -252,6 +252,10 @@
     <string name="analysis_ai_note">Written by an AI assistant at %1$s, based on the figures above. Check the conclusions before you act on them.</string>
     <string name="analysis_again">Analyse again</string>
     <string name="analysis_failed">The analysis could not be made.</string>
+    <string name="incident_analysis_title">AI analysis of all incidents</string>
+    <string name="incident_analysis_intro">Have an AI assistant go through all incidents themselves: recurring problems, hotspots, priorities that seem off and how open incidents are handled. Every incident is sent to an external service (Anthropic): description, category, status, priority, dates, license plate and the place rounded to about 100 m, without the reporter or photos.</string>
+    <string name="incident_analysis_button">Analyse all incidents</string>
+    <string name="incident_analysis_ai_note">Written by an AI assistant at %1$s, based on all incidents. Check the conclusions before you act on them.</string>
     <!-- Offline use and synchronisation -->
     <string name="offline_banner">Offline: you see the data as last loaded.</string>
     <string name="pending_changes">Changes waiting to be sent: %1$d</string>

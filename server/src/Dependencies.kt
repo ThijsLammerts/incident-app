@@ -2,6 +2,7 @@ package incident.server
 
 import incident.server.ai.AiAssistant
 import incident.server.ai.ClaudeAiAssistant
+import incident.server.ai.IncidentAnalyst
 import incident.server.ai.SimilarIncidentFinder
 import incident.server.ai.StatisticsAnalyst
 import incident.server.auth.JwtConfig
@@ -23,7 +24,8 @@ data class Dependencies(
     val jwtService: JwtService,
     val vehicleRegistry: VehicleRegistry,
     val similarIncidentFinder: SimilarIncidentFinder,
-    val statisticsAnalyst: StatisticsAnalyst
+    val statisticsAnalyst: StatisticsAnalyst,
+    val incidentAnalyst: IncidentAnalyst
 ) {
     val roleAuth: RoleAuthScheme get() = jwtService.roleAuth
 }
@@ -42,6 +44,7 @@ fun dependencies(
     return Dependencies(
         userService, incidentService, jwtService, vehicleRegistry,
         SimilarIncidentFinder(incidentService, aiAssistant),
-        StatisticsAnalyst(incidentService, aiAssistant)
+        StatisticsAnalyst(incidentService, aiAssistant),
+        IncidentAnalyst(incidentService, aiAssistant)
     )
 }

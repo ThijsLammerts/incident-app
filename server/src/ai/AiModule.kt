@@ -21,12 +21,15 @@ val AI_RATE_LIMIT = RateLimitName("ai")
  * The AI features for officials (and admins):
  * - `GET /api/incidents/{incidentId}/similar?language=nl`: incidents about the same problem
  * - `POST /api/statistics/analysis` with [StatisticsAnalysisRequest]: an analysis of the statistics
+ * - `POST /api/statistics/incident-analysis` with [StatisticsAnalysisRequest]: an analysis of the
+ *   incidents themselves (descriptions, places, handling)
  *
- * Without Claude credentials both answer `503 Service Unavailable`.
+ * Without Claude credentials they answer `503 Service Unavailable`.
  */
 fun Application.aiModule(
     similarIncidentFinder: SimilarIncidentFinder,
     statisticsAnalyst: StatisticsAnalyst,
+    incidentAnalyst: IncidentAnalyst,
     roleAuth: RoleAuthScheme
 ) {
     routing {
@@ -44,6 +47,10 @@ fun Application.aiModule(
                 post("/api/statistics/analysis") {
                     val request = call.receive<StatisticsAnalysisRequest?>() ?: StatisticsAnalysisRequest()
                     withAi { call.respond(statisticsAnalyst.analyse(request.language.toLanguage())) }
+                }
+                post("/api/statistics/incident-analysis") {
+                    val request = call.receive<StatisticsAnalysisRequest?>() ?: StatisticsAnalysisRequest()
+                    withAi { call.respond(incidentAnalyst.analyse(request.language.toLanguage())) }
                 }
             }
         }

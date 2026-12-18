@@ -104,8 +104,9 @@ By default the server stores its data in `data/incidents.mv.db` (H2). The schema
 
 - `GET /api/incidents/{id}/similar?language=nl` - incidents about the same problem. The server selects candidates (within 1 km or with the same license plate, reported within 180 days, the nearest 25) and Claude decides which are about the same problem and why. Shown automatically on the incident detail screen.
 - `POST /api/statistics/analysis` - Claude writes an analysis of the current statistics (the same figures as the statistics screen). Started with a button on the statistics screen.
+- `POST /api/statistics/incident-analysis` - Claude analyses the incidents themselves: recurring problems and hotspots, what the descriptions say, priorities that seem off, how open and overdue incidents are handled. Every incident is sent (at most the 5,000 most recent). Started with a second button on the statistics screen, below the first analysis.
 
-Sent to Claude: category, status, description, report date, distance and license plate of the incidents; never the reporter (name, e-mail), photos or exact coordinates. For the analysis only aggregate figures. Answers are cached on the server until the incident, its candidates or the figures change. A refused request falls back to another model server-side (`fallbacks: "default"`).
+Sent to Claude: category, status, description, report date, distance and license plate of the incidents; never the reporter (name, e-mail), photos or exact coordinates. For the statistics analysis only aggregate figures. For the incident analysis every incident with its category, priority, status, description, dates, overdue flag, license plate, whether it was anonymous and its number of photos, and its place rounded to 3 decimals (about 100 m); again never the reporter or the photos themselves. Answers are cached on the server until the incident, its candidates, the figures or the incidents change. A refused request falls back to another model server-side (`fallbacks: "default"`).
 
 ---
 

@@ -124,6 +124,59 @@ class StatisticsAnalyst(
     }
 }
 
+/**
+ * Lets the [AiAssistant] analyse the incidents themselves: not only the figures, but what the
+ * reports are about, where they cluster and how they are handled. Every incident is sent, up to
+ * the [maxIncidents] most recent ones (a guard for the size of one request). As long as nothing
+ * changes, the previous analysis is returned instead of a new request.
+ */
+class IncidentAnalyst(
+    private val incidentService: IncidentService,
+    private val ai: AiAssistant,
+    private val maxIncidents: Int = 5_000,
+    private val now: () -> Instant = ::currentInstant
+) {
+    private class CachedAnalysis(val incidents: List<IncidentForAnalysis>, val response: StatisticsAnalysisResponse)
+
+    private val cache = ConcurrentHashMap<String, CachedAnalysis>()
+
+    /** Throws [AiUnavailableException]. */
+    suspend fun analyse(language: String): StatisticsAnalysisResponse {
+        val currentTime = now()
+        val all = incidentService.findAll()
+        val incidents = all
+            .sortedByDescending { it.createdAt }
+            .take(maxIncidents)
+            .map { it.forAnalysis(currentTime) }
+        cache[language]?.takeIf { it.incidents == incidents }?.let { return it.response }
+
+        val response = StatisticsAnalysisResponse(
+            analysis = ai.analyseIncidents(incidents, totalIncidents = all.size, language = language),
+            generatedAt = currentTime.toDefaultLocalDateTime()
+        )
+        cache[language] = CachedAnalysis(incidents, response)
+        return response
+    }
+}
+
+private fun Incident.forAnalysis(now: Instant) = IncidentForAnalysis(
+    id = id,
+    category = category,
+    priority = priority,
+    status = status,
+    description = description,
+    createdAt = createdAt.toDefaultLocalDateTime(),
+    updatedAt = updatedAt.toDefaultLocalDateTime(),
+    completedAt = completedAt?.toDefaultLocalDateTime(),
+    overdue = !isResolved && now >= dueAt,
+    // 3 decimals: about 110 m north-south, 70 m east-west in the Netherlands
+    latitude = kotlin.math.round(latitude * 1_000) / 1_000,
+    longitude = kotlin.math.round(longitude * 1_000) / 1_000,
+    licensePlate = licensePlate,
+    anonymous = isAnonymous,
+    photoCount = images.size
+)
+
 private fun Incident.forAi(distanceMeters: Double) = IncidentForAi(
     id = id,
     category = category,

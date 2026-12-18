@@ -200,7 +200,12 @@ fun Application.module(dependencies: Dependencies, webDir: File? = null) {
     incidentsModule(dependencies.incidentService, dependencies.userService, dependencies.roleAuth)
     usersModule(dependencies.userService, dependencies.incidentService, dependencies.roleAuth)
     vehiclesModule(dependencies.vehicleRegistry)
-    aiModule(dependencies.similarIncidentFinder, dependencies.statisticsAnalyst, dependencies.roleAuth)
+    aiModule(
+        dependencies.similarIncidentFinder,
+        dependencies.statisticsAnalyst,
+        dependencies.incidentAnalyst,
+        dependencies.roleAuth
+    )
 
     routing {
         if (webDir != null && webDir.resolve("index.html").isFile) {
